@@ -85,7 +85,7 @@ node tools/reach.mjs path/to/pokered.gbc  # which species actually hit 512–513
 
 `tools/lift.mjs` decodes `GetDamageVarsForPlayerAttack` and
 `GetDamageVarsForEnemyAttack` (bank `$0F`, `$5DCF–$5F1B`) with a table of
-about 30 opcodes, and emits one TypeScript function per basic block over a
+45 opcode encodings, and emits one TypeScript function per basic block over a
 `State` of 8-bit registers, Z/C flags and 64 KiB of memory, each line
 annotated with its address and bytes. The template's theorems restate Act 2's
 `freezes` over RAM addresses. **When they verify, Acts 1–3 were about the real game.**
@@ -99,7 +99,7 @@ What you still trust, and how each part is checked:
 | Trusted | Checked by |
 |---------|-----------|
 | SHA-1 identifies the right ROM | pret's `roms.sha1` |
-| opcode table in `lift.mjs` (~1 line each) | `witness.py`: 400 random states, CPU vs lifted TS, 0 mismatches |
+| opcode table in `lift.mjs` (45 encodings, ~1 line each) | `witness.py`: 400 random states, CPU vs lifted TS, 0 mismatches |
 | `or8`, `AddNTimes`, `enemyMonStat` summaries | Pan Docs; the Gen 1 stat formula (≥ 5) |
 | LemmaScript's TS→Dafny translation, Dafny, Z3 | their own test suites |
 

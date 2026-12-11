@@ -8,7 +8,7 @@
 
 1. Differential test: random battle states go through GetDamageVarsForPlayerAttack
    on the emulated CPU and through the lifted TypeScript (rom/act4-rom.ts, run by
-   node). Registers b, c, e must agree. This checks the lifter's opcode table,
+   node). Registers b, c, d, e must agree. This checks the lifter's opcode table,
    which is the part of the proof we otherwise trust.
 2. Freeze witness: feed CalculateDamage the divisor 0 that Reflect at Defense 512
    produces, and watch the CPU never return. Defense 511 returns at once.
@@ -129,8 +129,8 @@ for c, e, l in bad[:5]:
     print("  MISMATCH", c, "cpu", e, "lifted", l)
 
 # ---- 2. Freeze witness ------------------------------------------------------
-def damage_run(defense):
-    case = dict(power=80, level=50, atk=200, reflect=True, **{"def": defense})
+def damage_run(defense, atk=200, reflect=True):
+    case = dict(power=80, level=50, atk=atk, reflect=reflect, **{"def": defense})
     call(GET_DAMAGE_VARS_PLAYER, case=case)
     r = hit["ret"]
     pcs = call(CALCULATE_DAMAGE, dict(B=r["b"], C=r["c"], D=r["d"], E=r["e"]), frames=600, case=case)
@@ -141,4 +141,62 @@ for defense in (511, 512, 513, 514):
     where = ", ".join(f"bank {b:02X}:{pc:04X}" for (b, pc), _ in pcs.most_common(2))
     print(f"Defense {defense} + Reflect: divisor c={c:3d} -> "
           + ("CalculateDamage returned" if returned else f"no return after 600 frames (10 s); CPU parked at {where}"))
+# Bulbapedia's "Division by 0" case 1 reads: Attack > 255 and Defense < 4.
+# Act 2's law adds: behind a screen, only Defense 1 freezes (2*2 and 3*2 scale to 1).
+print("\nAttack 300 vs low Defense:")
+for defense, reflect in [(1, False), (2, False), (3, False), (4, False), (1, True), (2, True), (3, True)]:
+    c, returned, _ = damage_run(defense, atk=300, reflect=reflect)
+    print(f"  Defense {defense}{' + Reflect' if reflect else '          '}: divisor c={c:3d} -> "
+          + ("returned" if returned else "FROZE"))
+
+# ---- 3. Escape odds: which reading of TryRunningFromBattle does the CPU agree with?
+# Bulbapedia's Escape article: odds = floor(P*32 / (floor(E/4) mod 256)) + 30*Attempts,
+# "counting the current attempt", escape if random < odds.
+# Our act3 `canEscape` (read off core.asm): + 30*(Attempts-1), escape if random <= odds.
+# We run the real routine and force BattleRandom's result at `ld b, a`.
+TRY_RUNNING = 0x4AB9
+AFTER_RANDOM = 0x4B3C   # ld b, a  (a = BattleRandom result)
+ESCAPED = 0x4B5C        # .canEscape
+FAILED = 0x4B42         # ld a, 1 / ld [wActionResultOrTookBattleTurn], a
+forced = {}
+def force_random(_):
+    pb.register_file.A = forced["r"]
+    hit["random"] = True
+pb.hook_register(BANK, AFTER_RANDOM, force_random, None)
+pb.hook_register(BANK, ESCAPED, on_hook, "escaped")
+# `call LoadScreenTilesFromBuffer1` waits on VBlank, which we disabled; skip it (screen only).
+SKIP_SCREEN_CALL = 0x4AE9
+def skip_call(_):
+    pb.register_file.PC = SKIP_SCREEN_CALL + 3
+pb.hook_register(BANK, SKIP_SCREEN_CALL, skip_call, None)
+pb.hook_register(BANK, FAILED, on_hook, "failed")
+
+def try_run(player_speed, enemy_speed, attempt, r):
+    def esc_setup(_case):
+        pb.memory[0xD057] = 1          # wIsInBattle: wild
+        pb.memory[0xD05A] = 0          # wBattleType: normal
+        pb.memory[0xD12B] = 0          # wLinkState: none
+        pb.memory[0xD120] = attempt - 1  # wNumRunAttempts, incremented by the routine
+        put_word(0xDF00, player_speed)
+        put_word(0xDF02, enemy_speed)
+    forced["r"] = r
+    global setup
+    saved, setup = setup, esc_setup
+    try:
+        hit.clear()
+        call(TRY_RUNNING, dict(HL=0xDF00, D=0xDF, E=0x02), frames=30, case={})
+    finally:
+        setup = saved
+    return "escaped" in hit, "random" in hit
+
+print("\nescape, Bulbapedia's worked example (player Speed 25, wild Speed 100):")
+for attempt, r in [(1, 31), (1, 32), (1, 33), (1, 61), (2, 62), (2, 63)]:
+    ours = r <= 32 + 30 * (attempt - 1)
+    bulba = r < 32 + 30 * attempt          # as written: Attempts counts the current one
+    bulba_alt = r < 32 + 30 * (attempt - 1)  # charitable reading: Attempts excludes it
+    esc, rolled = try_run(25, 100, attempt, r)
+    print(f"  attempt {attempt}, random {r:3d}: CPU {'escapes' if esc else 'fails  '}"
+          f" | canEscape says {'escape' if ours else 'fail'}"
+          f" | Bulbapedia as written {'escape' if bulba else 'fail  '}"
+          f" | Bulbapedia, other reading {'escape' if bulba_alt else 'fail'}" + ("" if rolled else "  (no roll)"))
 pb.stop(save=False)
