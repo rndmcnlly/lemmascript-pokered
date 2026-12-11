@@ -189,7 +189,7 @@ footer.site { padding-bottom: 3rem; margin-top: 3.5rem; border-top: 1px solid va
   <li><strong>trusted summary</strong>: a contract assumed rather than proved.</li>
 </ul>
 
-<p>Every claim below maps to a file and a command in <a href="REPO_URL"><code>lemmascript-pokered</code></a>:</p>
+<p>Every claim below maps to a file and a command in <a href="https://github.com/rndmcnlly/lemmascript-pokered"><code>lemmascript-pokered</code></a>:</p>
 <pre><code>npm install
 dotnet tool restore        # Dafny 4.11, pinned in .config/dotnet-tools.json
 npm run check              # Acts 2 and 3: should end "0 errors"</code></pre>
@@ -498,7 +498,7 @@ export function scaledDefense(attack: number, defense: number): number {
 
 <h3 id="for-agents">For coding agents</h3>
 
-<p>Give an agent <code>AGENTS.md</code> from <a href="REPO_URL"><code>lemmascript-pokered</code></a> before it edits anything. Its rules: a ROM, and anything derived from one, stays in the ignored <code>rom/</code> directory. Edit the <code>.ts</code> source and run <code>npx lsc regen --backend=dafny &lt;file&gt;</code> instead of editing <code>.dfy</code> by hand. Extend <code>tools/lift.mjs</code> one opcode at a time and rerun the witness until it reports 0 mismatches. Answer a Dafny timeout by enumerating or splitting cases before weakening a specification.</p>
+<p>Give an agent <code>AGENTS.md</code> from <a href="https://github.com/rndmcnlly/lemmascript-pokered"><code>lemmascript-pokered</code></a> before it edits anything. Its rules: a ROM, and anything derived from one, stays in the ignored <code>rom/</code> directory. Edit the <code>.ts</code> source and run <code>npx lsc regen --backend=dafny &lt;file&gt;</code> instead of editing <code>.dfy</code> by hand. Extend <code>tools/lift.mjs</code> one opcode at a time and rerun the witness until it reports 0 mismatches. Answer a Dafny timeout by enumerating or splitting cases before weakening a specification.</p>
 <pre><code>npm run act1                    # expected: 1 error
 npm run check                   # Acts 2 and 3: 0 errors
 npm run enumerate
@@ -526,7 +526,7 @@ node tools/reach.mjs ROM</code></pre>
 </main>
 
 <footer class="site">
-  <p>Code and exercises: <a href="REPO_URL"><code>lemmascript-pokered</code></a> (<code>README.md</code>, <code>AGENTS.md</code>). Tools: <a href="https://github.com/midspiral/LemmaScript">LemmaScript</a> (Midspiral), Dafny, Z3, PyBoy. Disassembly: <a href="https://github.com/pret/pokered">pret/pokered</a>. Community knowledge: <a href="https://bulbapedia.bulbagarden.net/w/index.php?title=List_of_battle_glitches_in_Generation_I&amp;oldid=4658166">Bulbapedia's Generation I battle glitches</a>. No ROM data is included in this page or the repository.</p>
+  <p>Code and exercises: <a href="https://github.com/rndmcnlly/lemmascript-pokered"><code>lemmascript-pokered</code></a> (<code>README.md</code>, <code>AGENTS.md</code>). Tools: <a href="https://github.com/midspiral/LemmaScript">LemmaScript</a> (Midspiral), Dafny, Z3, PyBoy. Disassembly: <a href="https://github.com/pret/pokered">pret/pokered</a>. Community knowledge: <a href="https://bulbapedia.bulbagarden.net/w/index.php?title=List_of_battle_glitches_in_Generation_I&amp;oldid=4658166">Bulbapedia's Generation I battle glitches</a>. No ROM data is included in this page or the repository.</p>
 </footer>
 
 <script>

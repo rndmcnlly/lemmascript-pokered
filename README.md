@@ -2,7 +2,8 @@
 
 Agentically authored by Adam Smith ([amsmith@ucsc.edu](mailto:amsmith@ucsc.edu)),
 prepared for Dipika Rajesh and their agents. The companion post is
-[`docs/index.html`](docs/index.html).
+[`docs/index.html`](docs/index.html), published at
+<https://rndmcnlly.github.io/lemmascript-pokered/>.
 
 Pokémon Red/Blue can hang mid-battle on a division by zero. This repo ports the
 responsible routine from the [pret/pokered](https://github.com/pret/pokered)
