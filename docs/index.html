@@ -6,6 +6,7 @@
 <title>Proving TypeScript with LemmaScript: a Game Boy freeze in four acts</title>
 <meta name="description" content="A walkthrough of LemmaScript, TypeScript with //@ specs checked by Dafny, using the Pokémon Red Reflect division-by-zero freeze as the worked example.">
 <meta name="color-scheme" content="light dark">
+<meta name="author" content="Adam M. Smith">
 <style>
 :root {
   --bg: #ffffff; --fg: #1b1c1f; --muted: #5a5d66; --rule: #d6d8de; --tint: #f4f5f7;
@@ -37,6 +38,8 @@ h3 { font-size: 1.05rem; margin: 1.8rem 0 .4rem; }
 p, li { hyphens: auto; }
 a { color: var(--accent); text-underline-offset: .15em; }
 .dek { font-size: 1.1rem; color: var(--muted); margin: 0; }
+.byline { font-size: .95rem; margin: .8rem 0 0; }
+.byline time { color: var(--muted); margin-left: .4rem; }
 .muted { color: var(--muted); }
 dfn { font-style: italic; font-weight: 600; }
 code { hyphens: none; font-family: var(--mono); font-size: .88em; background: var(--code-bg); color: var(--code-fg); padding: .05em .3em; border-radius: 3px; }
@@ -150,6 +153,7 @@ footer.site { padding-bottom: 3rem; margin-top: 3.5rem; border-top: 1px solid va
 <header class="site">
   <h1>Proving TypeScript with LemmaScript: a Game Boy freeze in four acts</h1>
   <p class="dek">Specifications in comments, proofs by Dafny, and a division by zero that has been in Pokémon Red since 1998.</p>
+  <p class="byline"><a href="https://adamsmith.as/">Adam M. Smith</a>, with agents. <time datetime="2026-12-11">11 December 2026</time></p>
 </header>
 
 <main>
