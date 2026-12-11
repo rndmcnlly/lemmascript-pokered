@@ -69,6 +69,41 @@ zero, so the same team got it right in one place and not the other. And `moveHit
 the famous 1/256 miss: "100%" accuracy is stored as 255, and the check is
 `random < 255`.
 
+## Act 4: the cartridge's own bytes
+
+Acts 1–3 reason about *our port*. Act 4 reasons about the game. You need your
+own dump of Pokémon Red (US); every tool checks its SHA-1 against pret's
+`pokered.gbc` and refuses anything else. Nothing derived from the ROM is
+committed: it all lands in the gitignored `rom/`.
+
+```sh
+npm run lift -- path/to/pokered.gbc     # 181 SM83 instructions -> rom/act4-rom.ts
+npm run act4                            # Dafny; the slowest theorem takes minutes
+npm run witness -- path/to/pokered.gbc  # PyBoy: lifter vs real CPU, and a live freeze
+node tools/reach.mjs path/to/pokered.gbc  # which species actually hit 512–513
+```
+
+`tools/lift.mjs` decodes `GetDamageVarsForPlayerAttack` and
+`GetDamageVarsForEnemyAttack` (bank `$0F`, `$5DCF–$5F1B`) with a table of
+about 30 opcodes, and emits one TypeScript function per basic block over a
+`State` of 8-bit registers, Z/C flags and 64 KiB of memory, each line
+annotated with its address and bytes. The template's theorems restate Act 2's
+`freezes` over RAM addresses. **When they verify, Acts 1–3 were about the real game.**
+
+What you still trust, and how each part is checked:
+
+| Trusted | Checked by |
+|---------|-----------|
+| SHA-1 identifies the right ROM | pret's `roms.sha1` |
+| opcode table in `lift.mjs` (~1 line each) | `witness.py`: 400 random states, CPU vs lifted TS, 0 mismatches |
+| `or8`, `AddNTimes`, `enemyMonStat` summaries | Pan Docs; the Gen 1 stat formula (≥ 5) |
+| LemmaScript's TS→Dafny translation, Dafny, Z3 | their own test suites |
+
+The witness also runs `CalculateDamage` on the emulated CPU: Defense 511 and 514
+behind Reflect return, but 512 and 513 never do (still stuck in `_Divide` 10
+seconds later). Reachability from the ROM's base-stat and stat-stage tables: for
+example, a level 75 Cloyster at +1 Defense with near-max DVs and stat exp sits at 513.
+
 ## Vocabulary we are practicing
 
 - **Precondition / postcondition** (`requires` / `ensures`), and **contract**

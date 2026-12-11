@@ -6,10 +6,13 @@
     "act1": "PATH=\"$PWD/bin:$PATH\" lsc gen --backend=dafny src/act1-faithful.ts && PATH=\"$PWD/bin:$PATH\" lsc check --backend=dafny src/act1-faithful.ts",
     "enumerate": "node tools/enumerate.mjs",
     "check": "PATH=\"$PWD/bin:$PATH\" lsc check --backend=dafny",
-    "gen": "PATH=\"$PWD/bin:$PATH\" sh -c \"lsc gen --backend=dafny src/act2-characterize.ts && lsc gen --backend=dafny src/act3-patched.ts\""
+    "gen": "PATH=\"$PWD/bin:$PATH\" sh -c \"lsc gen --backend=dafny src/act2-characterize.ts && lsc gen --backend=dafny src/act3-patched.ts\"",
+    "lift": "node tools/lift.mjs",
+    "act4": "PATH=\"$PWD/bin:$PATH\" lsc gen --backend=dafny rom/act4-rom.ts && cd rom && ../bin/dafny verify act4-rom.dfy --verification-time-limit 900",
+    "witness": "uv run tools/witness.py"
   },
   "license": "ISC",
-  "type": "commonjs",
+  "type": "module",
   "devDependencies": {
     "lemmascript": "^0.6.20",
     "typescript": "^7.0.2"
