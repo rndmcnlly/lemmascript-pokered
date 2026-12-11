@@ -3,77 +3,88 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Proving TypeScript with LemmaScript: Four Acts on a Game Boy Freeze</title>
+<title>Proving TypeScript with LemmaScript: a Game Boy freeze in four acts</title>
 <meta name="description" content="A walkthrough of LemmaScript, TypeScript with //@ specs checked by Dafny, using the Pokémon Red Reflect division-by-zero freeze as the worked example.">
 <meta name="color-scheme" content="light dark">
 <style>
 :root {
-  --bg: #fdfcf8; --fg: #1d1d1b; --muted: #55534c; --rule: #d9d5c8;
-  --card: #f3f0e6; --card2: #e9e5d8; --code-bg: #f1eee4; --code-fg: #22211d;
+  --bg: #ffffff; --fg: #1b1c1f; --muted: #5a5d66; --rule: #d6d8de; --tint: #f4f5f7;
+  --code-bg: #f4f5f7; --code-fg: #1b1c1f;
   --accent: #1f5fa8; --accent-fg: #ffffff;
   --freeze: #b3261e; --freeze-bg: #fbe3e0; --safe: #1e6b3a; --safe-bg: #dff1e5;
-  --miss: #9a4d00; --miss-bg: #fde9cf; --neutral-cell: #e6e2d6;
+  --miss: #9a4d00; --miss-bg: #fde9cf; --neutral-cell: #e4e6ea;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --measure: 40rem;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #15161a; --fg: #e8e6df; --muted: #aeaba1; --rule: #3a3b42;
-    --card: #1f2026; --card2: #2a2b33; --code-bg: #1c1d22; --code-fg: #e4e1d8;
-    --accent: #7fb2f0; --accent-fg: #0d1420;
+    --bg: #121316; --fg: #e6e7ea; --muted: #a3a6ae; --rule: #33353c; --tint: #1b1c20;
+    --code-bg: #1b1c20; --code-fg: #e6e7ea;
+    --accent: #8ab8f0; --accent-fg: #0d1420;
     --freeze: #ff8a80; --freeze-bg: #4a1c1a; --safe: #8fd9a8; --safe-bg: #17331f;
-    --miss: #ffb86b; --miss-bg: #432a0e; --neutral-cell: #2c2d35;
+    --miss: #ffb86b; --miss-bg: #432a0e; --neutral-cell: #2a2c32;
   }
 }
 * { box-sizing: border-box; }
 html { font-size: 106.25%; }
 body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); line-height: 1.6; }
-main, header.site, footer.site { max-width: 44rem; margin: 0 auto; padding: 0 1.1rem; }
-header.site { padding-top: 2.5rem; }
-h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 .4rem; }
-h2 { font-size: 1.4rem; line-height: 1.25; margin: 2.6rem 0 .6rem; }
-h3 { font-size: 1.1rem; margin: 1.6rem 0 .4rem; }
+main, header.site, footer.site { max-width: var(--measure); margin: 0 auto; padding: 0 1.1rem; }
+header.site { padding-top: 3rem; }
+h1 { font-size: 2rem; line-height: 1.15; margin: 0 0 .6rem; letter-spacing: -.01em; }
+h2 { font-size: 1.35rem; line-height: 1.25; margin: 3rem 0 .6rem; }
+h3 { font-size: 1.05rem; margin: 1.8rem 0 .4rem; }
 p, li { hyphens: auto; }
-a { color: var(--accent); }
-.byline, .muted { color: var(--muted); }
-.byline { margin-top: 0; }
-code { font-family: var(--mono); font-size: .88em; background: var(--code-bg); color: var(--code-fg); padding: .05em .3em; border-radius: 3px; }
-pre { background: var(--code-bg); color: var(--code-fg); padding: .8rem 1rem; border-radius: 6px; overflow-x: auto; font-size: .82rem; line-height: 1.45; }
+a { color: var(--accent); text-underline-offset: .15em; }
+.dek { font-size: 1.1rem; color: var(--muted); margin: 0; }
+.muted { color: var(--muted); }
+dfn { font-style: italic; font-weight: 600; }
+code { hyphens: none; font-family: var(--mono); font-size: .88em; background: var(--code-bg); color: var(--code-fg); padding: .05em .3em; border-radius: 3px; }
+pre { background: var(--code-bg); color: var(--code-fg); padding: .8rem 1rem .8rem 1.1rem; border-radius: 4px; overflow-x: auto; font-size: .82rem; line-height: 1.45; }
 pre code { background: none; padding: 0; font-size: inherit; }
-.disc { font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-table.plain { border-collapse: collapse; width: 100%; font-size: .9rem; }
-table.plain th, table.plain td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
-.tablewrap { overflow-x: auto; }
-aside.constellation { background: var(--card); border-radius: 8px; padding: 1rem 1.2rem; margin: 2rem 0; }
-aside.constellation h2 { margin-top: .2rem; font-size: 1.15rem; }
-aside.constellation dt { font-weight: 650; margin-top: .6rem; }
+nav.toc { margin: 2rem 0 0; padding: .2rem 0 .2rem 1rem; border-left: 3px solid var(--rule); font-size: .95rem; }
+nav.toc ol { margin: .3rem 0; padding-left: 1.2rem; }
+table.plain { border-collapse: collapse; width: 100%; font-size: .88rem; }
+table.plain caption { text-align: left; font-weight: 600; padding-bottom: .4rem; }
+table.plain th, table.plain td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+table.plain thead th { border-bottom: 2px solid var(--fg); }
+td.v-dis { color: var(--freeze); font-weight: 600; }
+.tablewrap { overflow-x: auto; margin: 1.5rem 0; }
+aside.constellation { border-left: 3px solid var(--rule); padding: .1rem 0 .1rem 1.1rem; margin: 2.2rem 0; }
+aside.constellation h2 { margin-top: .2rem; font-size: 1.1rem; }
+aside.constellation dt { font-weight: 600; margin-top: .7rem; }
 aside.constellation dd { margin: .1rem 0 0 0; }
 
-/* widgets */
-figure.widget { margin: 1.8rem 0; padding: 1rem; background: var(--card); border-radius: 8px; }
-figure.widget figcaption { font-size: .9rem; color: var(--muted); margin-top: .8rem; }
-figure.widget .wtitle { font-weight: 650; margin: 0 0 .6rem; }
+/* figures */
+figure.widget { margin: 2.2rem 0; padding: 1rem 0 .8rem; border-top: 2px solid var(--fg); border-bottom: 1px solid var(--rule); }
+figure.widget .wtitle { font-weight: 600; margin: 0 0 .8rem; }
+figure.widget figcaption { font-size: .88rem; color: var(--muted); margin-top: .8rem; }
+@media (min-width: 64rem) {
+  figure.wide, .tablewrap.wide { width: 56rem; margin-left: calc(50% - 28rem); }
+}
 .controls { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; align-items: center; margin-bottom: .7rem; }
 .controls label { display: inline-flex; align-items: center; gap: .4rem; font-size: .9rem; }
-.controls input[type=number] { width: 4.6rem; font: inherit; font-family: var(--mono); padding: .15rem .3rem; background: var(--bg); color: var(--fg); border: 1px solid var(--rule); border-radius: 4px; }
+.controls input[type=number] { width: 4.6rem; font: inherit; font-family: var(--mono); padding: .15rem .3rem; background: var(--bg); color: var(--fg); border: 1px solid var(--rule); border-radius: 3px; }
 .controls input[type=range] { width: 8rem; accent-color: var(--accent); }
 input[type=checkbox] { accent-color: var(--accent); width: 1.05rem; height: 1.05rem; }
-button { font: inherit; font-size: .85rem; cursor: pointer; border-radius: 5px; border: 1px solid var(--rule); background: var(--bg); color: var(--fg); padding: .3rem .6rem; }
+button { font: inherit; font-size: .85rem; cursor: pointer; border-radius: 3px; border: 1px solid var(--rule); background: var(--bg); color: var(--fg); padding: .3rem .6rem; }
 button:hover { border-color: var(--accent); }
 button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.seg { display: inline-flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; }
 .seg button { border: 0; border-radius: 0; border-right: 1px solid var(--rule); }
 .seg button:last-child { border-right: 0; }
 .seg button[aria-pressed=true] { background: var(--accent); color: var(--accent-fg); }
 .presets { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .8rem; }
-.stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.6rem, 1fr)); gap: .5rem; }
-.stage { background: var(--bg); border-radius: 6px; padding: .5rem .6rem; font-size: .82rem; }
-.stage .k { color: var(--muted); font-size: .75rem; }
-.stage .v { font-family: var(--mono); font-size: 1.05rem; font-weight: 650; }
-.stage .bits { font-family: var(--mono); font-size: .72rem; word-break: break-all; }
-.stage.off { opacity: .55; }
+/* Figure 1: the pipeline reads top to bottom, one register state per row */
+.stages { display: grid; margin-top: .4rem; }
+.stage { display: grid; grid-template-columns: minmax(9rem, 15rem) 4.5rem 1fr; gap: .2rem 1rem; align-items: baseline; padding: .4rem 0; border-top: 1px solid var(--rule); font-size: .85rem; }
+.stage .k { color: var(--fg); }
+.stage .v { font-family: var(--mono); font-size: 1rem; font-weight: 600; text-align: right; }
+.stage .bits { font-family: var(--mono); font-size: .75rem; color: var(--muted); word-break: break-all; }
+@media (max-width: 560px) { .stage { grid-template-columns: 1fr auto; } .stage .bits { grid-column: 1 / -1; } }
+.stage.off { opacity: .5; }
 .dead { text-decoration: line-through; color: var(--muted); }
-.verdict { margin-top: .7rem; padding: .5rem .7rem; border-radius: 6px; font-weight: 600; font-size: .92rem; }
+.verdict { margin-top: .5rem; padding: .5rem .7rem; border-radius: 3px; font-weight: 600; font-size: .92rem; }
 .verdict.bad { background: var(--freeze-bg); color: var(--freeze); }
 .verdict.good { background: var(--safe-bg); color: var(--safe); }
 .verdict code { background: transparent; color: inherit; }
@@ -82,36 +93,37 @@ svg text { fill: var(--fg); font-family: var(--sans); }
 .sw { display: inline-block; width: .9rem; height: .9rem; border-radius: 2px; vertical-align: -0.15rem; margin-right: .3rem; }
 .readout { font-size: .9rem; margin-top: .4rem; min-height: 2.8em; }
 
-/* widget 3 */
+/* Figure 3 */
 .vc { display: grid; gap: .5rem; }
-.vc .box { text-align: left; background: var(--bg); border: 1px solid var(--rule); border-radius: 6px; padding: .5rem .7rem; width: 100%; }
-.vc .box .name { font-family: var(--mono); font-weight: 650; }
+.vc .box { text-align: left; background: var(--bg); border: 1px solid var(--rule); border-radius: 3px; padding: .5rem .7rem; width: 100%; }
+.vc .box .name { font-family: var(--mono); font-weight: 600; }
 .vc .box .fact { display: block; font-family: var(--mono); font-size: .78rem; color: var(--muted); }
-.vc .goal { border: 2px solid var(--accent); border-radius: 8px; padding: .6rem; display: grid; gap: .5rem; }
+.vc .goal { border: 2px solid var(--accent); border-radius: 3px; padding: .6rem; display: grid; gap: .5rem; }
 .vc .goal > .label, .vc .outside > .label { font-size: .8rem; color: var(--muted); }
 .vc .wall { border-top: 4px double var(--fg); text-align: center; font-size: .78rem; color: var(--muted); padding-top: .2rem; }
-.badge { display: inline-block; font-weight: 650; font-size: .85rem; padding: .2rem .55rem; border-radius: 999px; }
+.badge { display: inline-block; font-weight: 600; font-size: .85rem; padding: .15rem .5rem; border-radius: 3px; }
 .badge.bad { background: var(--freeze-bg); color: var(--freeze); }
 .badge.good { background: var(--safe-bg); color: var(--safe); }
 
-/* widget 4 */
-.insp { display: grid; grid-template-columns: minmax(10rem, 13rem) 1fr; gap: .8rem; }
+/* Figure 4 */
+.insp { display: grid; grid-template-columns: minmax(10rem, 13rem) 1fr; gap: 1rem; }
 @media (max-width: 560px) { .insp { grid-template-columns: 1fr; } }
 .insp ol { list-style: none; margin: 0; padding: 0; font-family: var(--mono); font-size: .8rem; }
-.insp li button { width: 100%; text-align: left; border: 0; border-radius: 4px; background: transparent; padding: .18rem .4rem; display: flex; gap: .6rem; font-family: var(--mono); font-size: .8rem; }
+.insp li button { width: 100%; text-align: left; border: 0; border-radius: 2px; background: transparent; padding: .18rem .4rem; display: flex; gap: .6rem; font-family: var(--mono); font-size: .8rem; }
 .insp li button .enc { color: var(--muted); min-width: 3.2rem; }
 .insp li button[aria-current=true] { background: var(--accent); color: var(--accent-fg); }
 .insp li button[aria-current=true] .enc { color: var(--accent-fg); }
 .insp li.ghost { color: var(--freeze); padding: .18rem .4rem; font-size: .76rem; }
-.insp .detail { background: var(--bg); border-radius: 6px; padding: .6rem .8rem; font-size: .86rem; min-width: 0; }
+.insp .detail { border-left: 1px solid var(--rule); padding: 0 0 0 1rem; font-size: .86rem; min-width: 0; }
+@media (max-width: 560px) { .insp .detail { border-left: 0; border-top: 1px solid var(--rule); padding: .6rem 0 0; } }
 .insp .detail pre { margin: .4rem 0; white-space: pre-wrap; word-break: break-word; }
 .insp .kv { display: grid; grid-template-columns: auto 1fr; gap: .15rem .7rem; font-size: .82rem; }
 .insp .kv dt { color: var(--muted); }
 .insp .kv dd { margin: 0; font-family: var(--mono); }
 
-/* widget 5 */
-.stack { display: grid; gap: .35rem; margin: .7rem 0 0; padding: 0; list-style: none; }
-.stack details { background: var(--bg); border-radius: 6px; border-left: 6px solid var(--rule); }
+/* Figure 5: layers of trust, colored by how each is checked */
+.stack { display: grid; gap: 0; margin: .7rem 0 0; padding: 0; list-style: none; }
+.stack details { border-top: 1px solid var(--rule); border-left: 4px solid var(--rule); }
 .stack details.weak { border-left-color: var(--freeze); }
 .stack details.checked { border-left-color: var(--safe); }
 .stack details.tool { border-left-color: var(--accent); }
@@ -121,34 +133,60 @@ svg text { fill: var(--fg); font-family: var(--sans); }
 .stack .body dt { color: var(--muted); }
 .stack .body dd { margin: 0; }
 .js .stackset[hidden] { display: none; }
-footer.site { padding-bottom: 3rem; margin-top: 3rem; border-top: 1px solid var(--rule); font-size: .88rem; color: var(--muted); }
+/* Syntax: TypeScript plain, LemmaScript annotations set apart */
+.tok-kw { color: var(--accent); }
+.tok-str { color: var(--safe); }
+.tok-num { color: var(--miss); }
+.tok-com { color: var(--muted); font-style: italic; }
+.tok-ann { background: var(--tint); box-shadow: inset 3px 0 0 var(--miss); display: inline-block; min-width: 100%; padding-left: .5rem; margin-left: -.5rem; }
+.tok-ann-mark { color: var(--muted); }
+.tok-ann-kw { color: var(--miss); font-weight: 700; }
+.tok-spec { color: var(--miss); font-weight: 600; }
+.tok-prose { font-style: italic; }
+footer.site { padding-bottom: 3rem; margin-top: 3.5rem; border-top: 1px solid var(--rule); font-size: .88rem; color: var(--muted); }
 </style>
 </head>
 <body>
 <header class="site">
-  <p class="disc">Formal methods · software engineering · reverse engineering · technical game analysis</p>
-  <h1>Proving TypeScript with LemmaScript: Four Acts on a Game Boy Freeze</h1>
-  <p class="byline">Adam Smith, UC Santa Cruz. Written for Dipika Rajesh and their agents as the front door to <a href="REPO_URL"><code>lemmascript-pokered</code></a>.</p>
+  <h1>Proving TypeScript with LemmaScript: a Game Boy freeze in four acts</h1>
+  <p class="dek">Specifications in comments, proofs by Dafny, and a division by zero that has been in Pokémon Red since 1998.</p>
 </header>
 
 <main>
 
-<h2 id="opening">Verification without leaving TypeScript</h2>
+<p>To prove something about a program, you have usually had to rewrite it in a proof language such as Rocq (formerly Coq), Isabelle, or Dafny, and the proof then described the rewrite rather than the code you shipped. <a href="https://github.com/midspiral/LemmaScript">LemmaScript</a>, a tech preview from Midspiral, keeps the code in TypeScript and puts the specification in <code>//@</code> comments. Its compiler, <code>lsc</code>, translates an annotated module into Dafny, which hands each proof obligation to Z3, an <dfn id="term-smt">SMT solver</dfn> (a program that decides logical formulas over theories such as integer arithmetic). <code>lsc</code> can also target Lean 4 through Velvet.</p>
 
-<p>Formal verification has usually cost a language switch. To prove something about a program, you rewrote it in Coq, Isabelle, or Dafny, and the proof described the rewrite rather than the code you shipped. <a href="https://github.com/midspiral/LemmaScript">LemmaScript</a>, a tech preview from Midspiral, moves specifications into ordinary TypeScript as <code>//@</code> comments. The toolchain translates an annotated module into Dafny (which hands proof obligations to the Z3 SMT solver) or into Lean 4 via Velvet, and reports what it proved and what it could not.</p>
+<p>The worked example is a real defect. In Pokémon Red's battle engine, the routine that prepares damage (<code>GetDamageVarsForPlayerAttack</code>, label <code>.scaleStats</code>) can hand a divisor of 0 to <code>CalculateDamage</code>, which then loops forever. The source is <a href="https://github.com/pret/pokered">pret/pokered</a>, a community <dfn id="term-disassembly">disassembly</dfn>: assembly reconstructed from the shipped machine code, faithful enough to rebuild the original ROM byte for byte. Its authors left a comment at the spot: <code>; defensive stat can actually end up as 0, leading to a division by 0 freeze</code>.</p>
 
-<p>This walkthrough puts LemmaScript to work on one compact, real defect: a division-by-zero freeze in Pokémon Red's battle engine (<code>GetDamageVarsForPlayerAttack</code>, label <code>.scaleStats</code> in <a href="https://github.com/pret/pokered">pret/pokered</a>'s <code>engine/battle/core.asm</code>). Because the Game Boy's divide routine takes a one-byte divisor, <code>.scaleStats</code> scales 16-bit stats down by four and keeps only the low byte; Reflect doubles Defense uncapped first, so register <code>c</code> can land on <code>0</code> and hang <code>CalculateDamage</code> forever. Across four acts, we use LemmaScript to catch that freeze from local contracts alone, refute the players' folklore about when it triggers, prove a one-line patch safe and behavior-preserving, and finally lift 181 SM83 machine instructions straight from the cartridge ROM so the proofs cover shipping bytes rather than a hand port.</p>
+<p>The four acts use LemmaScript four ways. Act 1 finds the freeze from local contracts that never mention it. Act 2 states exactly which inputs trigger it, which corrects the popular account and sharpens the community wiki's. Act 3 proves a one-line patch safe and proves it changes nothing else. Act 4 lifts 181 machine instructions from the cartridge and proves the same law about them, so the theorems describe the game and not a port of it. An interlude then sets the results beside Bulbapedia, line by line.</p>
 
-<p>The work crosses four disciplines, named as we switch registers: <strong>formal methods</strong> (contracts, verification conditions, soundness, refinement, trusted computing base), <strong>software engineering</strong> (modular boundaries, regression safety, specification drift), <strong>reverse engineering</strong> (disassembly, opcodes, RAM maps, lifting, differential testing), and <strong>technical game analysis</strong> (folklore versus mechanics, in-game reachability, speedrun preservation).</p>
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#how">How LemmaScript works</a></li>
+    <li><a href="#act1">Act 1: a bug from two honest contracts</a></li>
+    <li><a href="#act2">Act 2: the exact freeze condition</a></li>
+    <li><a href="#act3">Act 3: a patch, proved safe and harmless</a></li>
+    <li><a href="#act4">Act 4: theorems about the cartridge</a></li>
+    <li><a href="#wiki">Interlude: the proof, the emulator, and the wiki</a></li>
+    <li><a href="#closing">What LemmaScript changes</a></li>
+    <li><a href="#vernacular">Vernacular index</a></li>
+  </ol>
+</nav>
 
-<p>Six terms from <code>AGENTS.md</code> form the repository's ubiquitous language:</p>
+<h2 id="disciplines">Five disciplines, one bug</h2>
+
+<p>The work crosses five fields, and each has its own name for what we are doing. Formal methods calls Act 1 <em>assume–guarantee reasoning</em> and Act 3 <em>refinement</em>. Software engineering calls the same Act 3 result <em>no regression</em>. Reverse engineering calls Act 4 <em>lifting</em> and its check against an emulator <em>differential testing</em>. Game studies calls the freeze a <em>glitch</em> that emerges from two <em>mechanics</em>. Software studies asks what it means that a hardware limit, a one-byte divisor, decided which Pokémon can crash the game. Each term is defined where it first appears and collected in the <a href="#vernacular">vernacular index</a>.</p>
+
+<p><dfn id="term-software-studies">Software studies</dfn> treats code as a cultural and material artifact. <dfn id="term-ccs">Critical code studies</dfn> (Mark Marino's term) reads code closely as text, which makes the disassemblers' comment above a primary source. <dfn id="term-platform-studies">Platform studies</dfn>, after Montfort and Bogost's <cite>Racing the Beam</cite> on the Atari VCS, asks how a machine's constraints shape what is made on it. <dfn id="term-media-archaeology">Media archaeology</dfn> reads old hardware for what it still reveals. In the spirit of Warren Sack's <cite>The Software Arts</cite> (MIT Press, 2019), you can read this post as a chain of translations between human and machine languages: folklore, wiki prose, assembly, bytes, TypeScript, Dafny, SMT. Each act checks one link.</p>
+
+<p>The repository has its own <dfn id="term-ubiquitous-language">ubiquitous language</dfn> (domain-driven design's name for vocabulary shared by code, docs, and people), defined in <code>AGENTS.md</code>:</p>
 <ul>
-  <li><strong>divisor</strong>: the one-byte defensive stat left in register <code>c</code> after <code>.scaleStats</code>; 0 hangs the game.</li>
-  <li><strong>in-battle stat</strong> vs <strong>unmodified stat</strong>: with or without stat stages; a critical hit reads the unmodified one.</li>
-  <li><strong>screen</strong>: Reflect (physical) or Light Screen (special), which doubles the defensive stat uncapped.</li>
+  <li><strong>divisor</strong>: the one-byte defensive stat left in register <code>c</code> after <code>.scaleStats</code>. At 0, the game hangs.</li>
+  <li><strong>in-battle stat</strong> and <strong>unmodified stat</strong>: with and without stat stages. A critical hit reads the unmodified one.</li>
+  <li><strong>screen</strong>: Reflect (physical) or Light Screen (special). Either doubles the defensive stat, with no cap.</li>
   <li><strong>freeze characterization</strong>: the exact condition for divisor 0 (<code>freezes</code> in Act 2, <code>act2Freezes</code> in Act 4).</li>
-  <li><strong>hand port</strong> (Acts 1–3) vs <strong>lifted code</strong> (Act 4, generated from cartridge bytes).</li>
-  <li><strong>trusted summary</strong>: an unverified contract assumed rather than proved.</li>
+  <li><strong>hand port</strong> (Acts 1–3) and <strong>lifted code</strong> (Act 4, generated from the cartridge's bytes).</li>
+  <li><strong>trusted summary</strong>: a contract assumed rather than proved.</li>
 </ul>
 
 <p>Every claim below maps to a file and a command in <a href="REPO_URL"><code>lemmascript-pokered</code></a>:</p>
@@ -158,7 +196,7 @@ npm run check              # Acts 2 and 3: should end "0 errors"</code></pre>
 
 <h2 id="how">How LemmaScript works</h2>
 
-<p>A LemmaScript file is valid TypeScript. Because specifications sit in line comments, <code>tsc</code>, your editor, and your test runner see an ordinary module. Here is the defensive half of <code>.scaleStats</code> from <code>src/act1-faithful.ts</code>:</p>
+<p>A LemmaScript file is valid TypeScript. The specifications are line comments, so <code>tsc</code>, your editor, and your test runner see an ordinary module. Here is the defensive half of <code>.scaleStats</code> from <code>src/act1-faithful.ts</code>:</p>
 
 <pre><code>//@ contract Register c after .scaleStats: the defender's stat as one byte. Note the missing bump-to-1.
 //@ requires 0 &lt;= attack &amp;&amp; attack &lt;= 65535 &amp;&amp; 1 &lt;= defense &amp;&amp; defense &lt;= 65535
@@ -170,47 +208,46 @@ export function scaledDefense(attack: number, defense: number): number {
   return defense;
 }</code></pre>
 
-<p>The annotation vocabulary is small. <code>//@ requires</code> states a precondition the caller must establish; <code>//@ ensures</code> states a postcondition the function guarantees, using <code>\result</code>, implication <code>==&gt;</code>, equivalence <code>&lt;==&gt;</code>, and <code>forall</code>. <code>//@ contract</code> is the prose twin of the formal clauses. <code>//@ pure</code> marks a side-effect-free function callable inside specifications, <code>//@ extern</code> declares an unverified function whose contract acts as a trusted summary, and <code>//@ backend dafny</code> pins a file to one backend.</p>
+<p><code>//@ requires</code> states a <dfn id="term-precondition">precondition</dfn>, which the caller must establish. <code>//@ ensures</code> states a <dfn id="term-postcondition">postcondition</dfn>, which the function guarantees; it can mention <code>\result</code>, implication <code>==&gt;</code>, equivalence <code>&lt;==&gt;</code>, and <code>forall</code>. The two together are the function's <dfn id="term-contract">contract</dfn>, and <code>//@ contract</code> restates it in prose. A few more annotations appear below: <code>//@ pure</code> lets a function be called inside specifications, <code>//@ extern</code> declares a function whose body is not verified and whose contract is simply trusted, and <code>//@ backend dafny</code> pins a file to one backend.</p>
 
-<p>Three CLI commands drive the loop. <code>lsc gen --backend=dafny file.ts</code> emits the regenerable <code>file.dfy.gen</code> and seeds <code>file.dfy</code>, a merge target that accepts proof additions only. <code>lsc check</code> runs Dafny on one file or, with no argument, on every entry in <code>LemmaScript-files.txt</code> (here Acts 2 and 3). <code>lsc regen</code> updates generated files after TypeScript edits so the <code>.ts</code> stays the single source of truth. Because <code>lsc</code> calls <code>dafny</code> from <code>PATH</code>, the repo ships a one-line <code>bin/dafny</code> shim pointing to the local Dafny 4.11 tool, and the npm scripts prepend <code>bin/</code>.</p>
+<p><code>lsc gen --backend=dafny file.ts</code> writes <code>file.dfy.gen</code>, which is always regenerated, and seeds <code>file.dfy</code>, where hand-written proof hints may be added (and nothing else). <code>lsc check</code> runs Dafny on one file, or with no argument on every file listed in <code>LemmaScript-files.txt</code>. <code>lsc regen</code> merges a changed <code>.ts</code> into both, so the TypeScript stays the source of truth. <code>lsc</code> expects <code>dafny</code> on <code>PATH</code>; this repo keeps Dafny as a local .NET tool and supplies a one-line <code>bin/dafny</code> shim, which the npm scripts put on <code>PATH</code>.</p>
 
-<p>Two boundary mechanisms keep assumptions visible. <code>lsc claimcheck</code> checks each <code>//@ contract</code> comment against its formal clauses, catching drift between prose and spec. For operations the verifier cannot model, LemmaScript refuses silent skips: <code>//@ extern</code> supplies an explicit contract for an unverified body, while <code>//@ havoc</code> and <code>//@ autohavoc</code> replace unmodellable expressions with arbitrary values so any proof must hold regardless of what they return.</p>
+<p>Two features keep assumptions in view. <code>lsc claimcheck</code> compares each <code>//@ contract</code> sentence with the formal clauses beside it, so the prose cannot quietly promise more than the proof. And code the verifier cannot model (regular expressions, I/O, framework calls) has to be marked: <code>//@ extern</code> gives it a contract to reason against, while <code>//@ havoc</code> and <code>//@ autohavoc</code> replace it with an arbitrary value, so the proof must hold whatever that code returns.</p>
 
-<p>Underneath, Dafny translates each obligation into a <strong>verification condition</strong> (a logical formula valid exactly when the obligation holds) and hands it to Z3. That automation is fast when it works and sharp-edged when it stalls: SMT over nonlinear integer arithmetic is incomplete, so valid theorems can still time out. Knowing how the solver thinks pays off from Act 2 onward.</p>
+<p>Underneath, Dafny turns each obligation into a <dfn id="term-vc">verification condition</dfn>, a formula that is valid exactly when the obligation holds, and asks Z3 to prove it. Most come back in milliseconds. Some never do. Arithmetic with multiplication and division of variables (nonlinear integer arithmetic) is undecidable, so the solver can time out on a true statement, and this game's damage formula is made of exactly that arithmetic. Acts 2 through 4 each deal with a timeout in a different way.</p>
 
 <aside class="constellation" aria-labelledby="constellation-h">
-  <h2 id="constellation-h">Where LemmaScript sits: a small verification constellation</h2>
+  <h2 id="constellation-h">Neighbors</h2>
   <dl>
-    <dt>Dafny and Z3 (underneath this repo)</dt>
-    <dd>Dafny is an auto-active verification language: you write specs and occasional hints, and it generates verification conditions for Z3. LemmaScript emits Dafny so you do not have to change ecosystems.</dd>
-    <dt>Lean 4 and Velvet (the other backend)</dt>
-    <dd>LemmaScript can also target Lean via Velvet, trading Z3's automated search for interactive tactic proofs checked by a small kernel. This repo uses only the Dafny backend.</dd>
-    <dt>Frama-C and ACSL (the syntactic ancestor)</dt>
-    <dd>ACSL put <code>requires</code>/<code>ensures</code> contracts with <code>\result</code> inside C comments (<code>/*@ ... */</code>, <code>//@</code>). LemmaScript follows that syntactic lineage into TypeScript.</dd>
-    <dt>Translation validation</dt>
-    <dd>Instead of proving a compiler or lifter correct once and for all, check each translation it produces. Act 4 sits adjacent to this idea: a small, readable lifter checked empirically against an emulator rather than proved sound.</dd>
-    <dt>Binary lifters and symbolic execution (angr and kin)</dt>
-    <dd>Full frameworks lift arbitrary machine code to an intermediate representation and explore paths symbolically. Act 4's lifter trades generality for a 45-encoding table you can read in one sitting.</dd>
+    <dt>Dafny and Z3</dt>
+    <dd>Dafny is an <dfn id="term-auto-active">auto-active</dfn> verifier: you write specifications and occasional hints in the program, and the proof search is automatic. LemmaScript emits Dafny, so a TypeScript team gets this without changing languages.</dd>
+    <dt>Lean 4 and Velvet</dt>
+    <dd>LemmaScript's other backend. Proofs are interactive tactic scripts checked by a small kernel, which trades Z3's automation for control. This repo uses only Dafny.</dd>
+    <dt>Frama-C and ACSL</dt>
+    <dd>ACSL put <code>requires</code> and <code>ensures</code> with <code>\result</code> into C comments (<code>/*@ ... */</code>). LemmaScript borrows the notation, down to <code>\result</code>.</dd>
+    <dt><dfn id="term-translation-validation">Translation validation</dfn></dt>
+    <dd>Instead of proving a compiler correct once, check each translation it produces. Act 4 is a weak form of this: its lifter is small enough to read and is checked against an emulator, not proved.</dd>
+    <dt>angr and other binary-analysis frameworks</dt>
+    <dd>They lift arbitrary machine code to an intermediate representation and explore it by symbolic execution. Act 4's lifter handles 45 opcode encodings and nothing else, which is why it fits on a page.</dd>
     <dt>Property-based testing and exhaustive enumeration</dt>
-    <dd>QuickCheck-style testing and explicit-state enumeration (like <code>tools/enumerate.mjs</code>) cannot replace a proof when the state space explodes, but they separate a false theorem from a solver timeout in seconds.</dd>
+    <dd>QuickCheck-style tests and brute-force enumeration (<code>tools/enumerate.mjs</code>) cannot stand in for a proof once the state space is large, but they tell a false theorem from a solver timeout in seconds.</dd>
   </dl>
 </aside>
 
-<h2 id="act1">Act 1: assume–guarantee as a bug finder</h2>
+<h2 id="act1">Act 1: a bug from two honest contracts</h2>
 
-<p class="disc">Formal methods: contracts and verification conditions</p>
 
-<p><code>src/act1-faithful.ts</code> is a hand port of <code>.scaleStats</code> (<code>scaledAttack</code>, <code>scaledDefense</code>) and <code>CalculateDamage</code> (<code>baseDamage</code>, <code>physicalDamage</code>). Its best feature is what nobody wrote: there is no global theorem asserting "the game never divides by zero." Each function states only what it needs and what it promises. <code>scaledDefense</code> promises <code>0 &lt;= \result &amp;&amp; \result &lt;= 255</code>; <code>baseDamage</code> requires <code>1 &lt;= atk &amp;&amp; atk &lt;= 255 &amp;&amp; 1 &lt;= def &amp;&amp; def &lt;= 255</code> because it divides by <code>def</code>.</p>
+<p><code>src/act1-faithful.ts</code> ports <code>.scaleStats</code> (as <code>scaledAttack</code> and <code>scaledDefense</code>) and <code>CalculateDamage</code> (as <code>baseDamage</code> and <code>physicalDamage</code>) by hand. Nowhere does it say "the game never divides by zero." Each function states only what it needs and what it promises. <code>scaledDefense</code> promises a result in <code>0..255</code>. <code>baseDamage</code> divides by <code>def</code>, so it requires <code>1 &lt;= def</code>.</p>
 
-<p>Run <code>npm run act1</code> and Dafny stops at line 66:</p>
+<p><code>npm run act1</code> reports one error, at the call on line 66:</p>
 <pre><code>return baseDamage(lvl, power, a, d); // Dafny: precondition `1 &lt;= def` could not be proved</code></pre>
 
-<p>This is <strong>assume–guarantee reasoning</strong>. Each function is checked in isolation: it may assume its own preconditions and its callees' postconditions, and it must guarantee its own postconditions and its callees' preconditions. At line 66, the verification condition asks whether <code>d</code> in <code>0..255</code> implies <code>d &gt;= 1</code>. It does not, so composition fails. The bug falls out of two honest local contracts.</p>
+<p>Formal methods calls this <dfn id="term-assume-guarantee">assume–guarantee reasoning</dfn>. Dafny checks each function alone. Inside it, the function may assume its own preconditions and whatever its callees guarantee, and it must establish its own postconditions and whatever its callees require. At line 66 the verification condition asks whether a value in <code>0..255</code> must be at least 1. It need not, and the freeze falls out of two contracts that were each written honestly.</p>
 
-<p>The hardware explains the weak promise. Whenever either stat exceeds 255, <code>.scaleStats</code> shifts both 16-bit values right twice (<code>srl b / rr c</code>, twice, for Defense) and keeps only the low byte. Reflect has already doubled Defense (<code>sla c / rl b</code>) with no 999 cap. The attacker's byte gets a zero guard (<code>inc l</code>); the defender's does not. Try it:</p>
+<p>The promise is weak because of the hardware. The Game Boy's divide routine takes a one-byte divisor, so whenever either stat exceeds 255, <code>.scaleStats</code> shifts both 16-bit stats right twice (<code>srl b / rr c</code>, twice, for Defense) and keeps only the low byte. Reflect has already doubled Defense (<code>sla c / rl b</code>), with no cap at 999. The attacker's byte has a guard that turns 0 into 1 (<code>inc l</code>). The defender's has none. Figure 1 follows one Defense value through these steps.</p>
 
 <figure class="widget" id="w1" aria-labelledby="w1-title">
-  <p class="wtitle" id="w1-title">Widget 1: the <code>.scaleStats</code> byte pipeline</p>
+  <p class="wtitle" id="w1-title">Figure 1. One Defense value through <code>.scaleStats</code></p>
   <div class="presets" role="group" aria-label="Presets">
     <button type="button" data-p="511">Reflect + 511 (safe)</button>
     <button type="button" data-p="512">Reflect + 512 (freeze)</button>
@@ -227,37 +264,36 @@ export function scaledDefense(attack: number, defense: number): number {
   </div>
   <div class="stages" id="w1-stages" aria-live="polite"></div>
   <div class="verdict" id="w1-verdict" aria-live="polite"></div>
-  <noscript><p>This widget needs JavaScript. In words: Defense 512 behind Reflect becomes 1024 (0x0400); dividing by 4 gives 256 (0x0100); register <code>b</code> is discarded and <code>c</code> holds 0x00, the divisor.</p></noscript>
+  <noscript><p>This figure needs JavaScript. In words: Defense 512 behind Reflect becomes 1024 (0x0400); dividing by 4 gives 256 (0x0100); register <code>b</code> is discarded and <code>c</code> holds 0x00, the divisor.</p></noscript>
   <figcaption>Logic copied from <code>freezes</code> in <code>src/act2-characterize.ts</code>: Screen doubles the in-battle Defense, a critical hit overwrites both stats with the unmodified ones, and if either stat exceeds 255 the divisor is <code>floor(def / 4) % 256</code>.</figcaption>
 </figure>
 
-<p>What LemmaScript taught here: local contracts compose into global checks you never had to state. Act 1 proves a freeze is possible; next, we ask which inputs actually trigger it.</p>
+<p>Act 1 shows that a freeze is possible. It does not say which inputs cause one.</p>
 
-<h2 id="act2">Act 2: proving a folklore claim wrong</h2>
+<h2 id="act2">Act 2: the exact freeze condition</h2>
 
-<p class="disc">Formal methods meets technical game analysis</p>
 
-<p>Players have long repeated a tidy rule: Reflect at 512 or more Defense freezes the game. The upper edge fails immediately on arithmetic: <code>512 × 2 = 1024</code> and <code>513 × 2 = 1026</code> both floor-divide by 4 to <code>256</code> (low byte <code>0</code>), whereas <code>514 × 2 = 1028</code> yields <code>257</code> (low byte <code>1</code>) and survives. Even tightened to the two values that actually wrap, the folklore hypothesis recorded at the top of <code>src/act2-characterize.ts</code> failed verification:</p>
-<pre><code>ensures \result === (reflect &amp;&amp; !crit &amp;&amp; (defense === 512 || defense === 513))</code></pre>
+<p>Game studies would call the freeze a <dfn id="term-glitch">glitch</dfn>, unintended behavior that players can trigger, and an instance of <dfn id="term-emergent">emergent behavior</dfn>: two <dfn id="term-mechanics">mechanics</dfn> (implemented rules of play), Reflect and damage scaling, interact in a way neither rule states. Players' <dfn id="term-community-knowledge">community knowledge</dfn> of the glitch circulates as folklore and, more carefully, in fan wikis. The popular version is "Reflect at 512 or more Defense freezes the game." Arithmetic already cuts it down: <code>512 × 2 = 1024</code> and <code>513 × 2 = 1026</code> both divide by 4 to <code>256</code>, whose low byte is 0, while <code>514 × 2 = 1028</code> gives <code>257</code>, low byte 1. Even narrowed to 512 and 513, the claim (kept as a comment at the top of <code>src/act2-characterize.ts</code>) did not verify:</p>
+<pre><code>//@ ensures \result === (reflect &amp;&amp; !crit &amp;&amp; (defense === 512 || defense === 513))</code></pre>
 
-<p>Dafny refused to prove it, exposing the central epistemic rule of SMT-backed verification. Dafny is <strong>sound</strong>: a green check is a proof, relative to the model. It is not <strong>complete</strong>: a red check means either the claim is false or Z3 gave up, and nonlinear integer arithmetic gives Z3 plenty of chances to give up. The failure alone does not tell you which.</p>
+<p>A failed proof does not say why it failed. Dafny is <dfn id="term-soundness">sound</dfn>: when it reports a proof, the property holds (of the model). It is not <dfn id="term-completeness">complete</dfn>: when it fails, either the property is false or Z3 gave up, and with this much nonlinear arithmetic, giving up is common.</p>
 
-<p>The cheap complement is <code>npm run enumerate</code>. <code>tools/enumerate.mjs</code> is a tiny explicit-state model checker that runs every non-critical input (Attack 1–999, Defense 1–999, Reflect on or off: 1,996,002 combinations) through <code>scaledDefense</code> and tabulates every divisor 0. Enumeration is complete here only because the input space is small and finite, and it settled the question at once: the folklore is false because it misses a second route. An in-battle Defense of 1–3 against an Attack above 255 also scales to 0. Repeated Screech can drive Defense that low, since the ROM clamps stage-modified stats to 1, not to anything safer. Behind Reflect, Defense 1 doubles to 2 and still divides by 4 to 0.</p>
+<p><code>npm run enumerate</code> settles the question by brute force. <code>tools/enumerate.mjs</code> runs every non-critical input (Attack 1–999, Defense 1–999, Reflect on or off, 1,996,002 cases) through <code>scaledDefense</code> and lists every divisor of 0. That works only because the input space is small and finite. It shows the claim is false. An in-battle Defense of 1–3 against an Attack above 255 also scales to 0, and so does Defense 1 behind Reflect (doubled to 2, then divided by 4). Repeated Screech can drive Defense that low, because the ROM clamps lowered stats at 1. This second route is not a discovery: Bulbapedia already lists it, and the <a href="#wiki">interlude</a> compares the two accounts.</p>
 
-<p>Critical hits are where I made my own modeling error. My first hand port treated a crit as reading in-battle stats, so Reflect still applied. Reading <code>.physicalAttackCritCheck</code> in the assembly corrected it: a crit re-reads the <strong>unmodified stats</strong>, overwriting <code>bc</code> after Reflect doubled it and discarding stat stages too. Because the Gen 1 stat formula ends in <code>+ 5</code>, unmodified stats are at least 5, and the smallest scaled value is <code>floor(256 / 4) = 64</code>. Crits never freeze. A proof only certifies the model; reading the artifact still matters.</p>
+<p>The project made its own modeling error with critical hits. The first hand port had a crit read the in-battle stats, so Reflect still applied. Reading <code>.physicalAttackCritCheck</code> in the assembly showed otherwise: a crit re-reads the <strong>unmodified stats</strong>, overwriting the Reflect-doubled value and discarding stat stages. The Gen 1 stat formula ends in <code>+ 5</code>, so an unmodified stat is at least 5, and a crit never freezes. No verifier would have flagged the mistake, because a proof is only about the program it is given.</p>
 
-<p>The final <strong>freeze characterization</strong>, proved by <code>npm run check</code> across every input admitted by the preconditions (all ~4 million combinations of stats and flags), is:</p>
+<p>The corrected <strong>freeze characterization</strong>, which <code>npm run check</code> proves for every input the preconditions allow:</p>
 <pre><code>//@ ensures \result === (!crit &amp;&amp; ((reflect &amp;&amp; (defense === 512 || defense === 513))
 //@                       || (attack &gt; 255 &amp;&amp; (reflect ? defense === 1 : defense &lt;= 3))))</code></pre>
 <p class="muted">(Wrapped here for width; one line in the file.)</p>
 
-<figure class="widget" id="w2" aria-labelledby="w2-title">
-  <p class="wtitle" id="w2-title">Widget 2: folklore vs the proved law, over the input space</p>
+<figure class="widget wide" id="w2" aria-labelledby="w2-title">
+  <p class="wtitle" id="w2-title">Figure 2. Which inputs freeze: the popular story and the proved law</p>
   <div class="controls">
     <div class="seg" role="group" aria-label="Map mode">
-      <button type="button" data-mode="folk" aria-pressed="false">Folklore</button>
+      <button type="button" data-mode="folk" aria-pressed="false">Popular story</button>
       <button type="button" data-mode="law" aria-pressed="true">Proved law</button>
-      <button type="button" data-mode="diff" aria-pressed="false">Missed by folklore</button>
+      <button type="button" data-mode="diff" aria-pressed="false">Missed by the story</button>
     </div>
     <label><input type="checkbox" id="w2-screen" checked> Screen</label>
     <label><input type="checkbox" id="w2-crit"> Critical hit</label>
@@ -271,28 +307,27 @@ export function scaledDefense(attack: number, defense: number): number {
     <label>Defense <input type="number" id="w2-def" min="1" max="999" value="3"></label>
   </div>
   <div class="readout" id="w2-readout" aria-live="polite"></div>
-  <noscript><p>This widget needs JavaScript. In words: with Screen on, the proved law freezes at Defense 512–513 for any Attack, and at Defense 1 when Attack exceeds 255; with Screen off, at Defense 1–3 when Attack exceeds 255; with a critical hit, never.</p></noscript>
-  <figcaption>The x-axis is broken: Defense 1–5 and 510–516 are magnified one column per value, and 6–509 and 517–999 are compressed (nothing in them freezes). The y-axis is split at Attack 255/256. Hover, tap, or type to inspect a point. "Folklore" is the formalized hypothesis from <code>src/act2-characterize.ts</code>.</figcaption>
+  <noscript><p>This figure needs JavaScript. In words: with Screen on, the proved law freezes at Defense 512–513 for any Attack, and at Defense 1 when Attack exceeds 255; with Screen off, at Defense 1–3 when Attack exceeds 255; with a critical hit, never.</p></noscript>
+  <figcaption>The x-axis is broken: Defense 1–5 and 510–516 are magnified one column per value, and 6–509 and 517–999 are compressed (nothing in them freezes). The y-axis is split at Attack 255/256. Hover, tap, or type to inspect a point. "Popular story" is the player folklore ("512+"), tightened to 512–513 as in the hypothesis at the top of <code>src/act2-characterize.ts</code>. Bulbapedia's account is better and includes the low-Defense route.</figcaption>
 </figure>
 
-<p>What LemmaScript taught here: pair a sound, incomplete prover with a complete, bounded check. The prover tells you what holds symbolically; the enumerator tells you whether a red check is a counterexample or a solver wall. With the exact failure set proved, we can patch the routine and verify that nothing else changes.</p>
+<p>The useful pairing is a sound prover with a brute-force check. The prover covers all inputs symbolically. The enumerator, where the space is small enough, tells you whether a failure is a counterexample or a timeout. With the freeze condition proved exactly, Act 3 can patch it.</p>
 
-<h2 id="act3">Act 3: proving a patch safe, proving it harmless, and helping the solver</h2>
+<h2 id="act3">Act 3: a patch, proved safe and harmless</h2>
 
-<p class="disc">Software engineering: safety, refinement, modular verification</p>
 
-<p>The minimal patch mirrors what the ROM already does for the attacker: it bumps a zero attack byte to 1 with <code>inc l</code>, and omits the matching <code>inc c</code> for defense. In <code>src/act3-patched.ts</code>, <code>patchedDivisor</code> calls the unpatched <code>romDivisor</code> and adds one line: <code>if (d === 0) return 1; // the missing `inc c`</code>.</p>
+<p>The ROM already turns a zero attack byte into 1 (<code>inc l</code>). The patch does the same for defense, supplying the missing <code>inc c</code>. In <code>src/act3-patched.ts</code>, <code>patchedDivisor</code> calls the unpatched <code>romDivisor</code> and adds one line, <code>if (d === 0) return 1;</code>.</p>
 
-<p>Two obligations follow. <strong>Safety</strong> states <code>ensures 1 &lt;= \result &amp;&amp; \result &lt;= 255</code>, discharging <code>baseDamage</code>'s precondition so <code>physicalDamage</code> verifies end to end. <strong>Refinement</strong> calls <code>romDivisor</code> directly inside the specification (permitted because it is <code>//@ pure</code>):</p>
+<p>It carries two proof obligations. The first is safety: <code>ensures 1 &lt;= \result &amp;&amp; \result &lt;= 255</code>, which satisfies <code>baseDamage</code>'s precondition, so <code>physicalDamage</code> now verifies end to end. The second is <dfn id="term-refinement">refinement</dfn>: wherever the original was defined, the patched program behaves as the original did. The specification states it by calling <code>romDivisor</code> directly, which is allowed because <code>romDivisor</code> is <code>//@ pure</code>:</p>
 <pre><code>//@ ensures romDivisor(attack, defense, unmodAttack, unmodDefense, reflect, crit) !== 0
 //@         ==&gt; \result === romDivisor(attack, defense, unmodAttack, unmodDefense, reflect, crit)</code></pre>
 <p class="muted">(Wrapped; one line in the file.)</p>
-<p>Wherever the original game did not freeze, the patch returns the identical divisor. In technical game analysis, every non-freezing damage roll and speedrun route is provably untouched. In formal methods, the patched program's behaviors are a subset of the original's wherever the original was defined: reviewers do not have to take "it only fixes the bug" on faith.</p>
+<p>Wherever the original game did not freeze, the patch returns the same divisor. For players, every damage roll outside the freeze is unchanged, and so is every <dfn id="term-speedrunning">speedrunning</dfn> route (a practiced fastest path through the game, often through its glitches). Software engineering would call this a proof of no <dfn id="term-regression">regression</dfn>, meaning nothing that used to work is broken. A reviewer does not have to take "it only fixes the bug" on trust.</p>
 
-<p>Then Z3 taught a lesson in <strong>modular verification</strong>. An earlier draft of <code>physicalDamage</code> inlined <code>scaledAttack</code>'s division and modulo arithmetic, and Z3 timed out. Calling <code>scaledAttack</code> instead, so <code>physicalDamage</code> sees only its contract, verified in about 2 seconds. A callee's contract is an abstraction boundary for the solver, not just documentation for people.</p>
+<p>This act also produced the first timeout. An earlier draft of <code>physicalDamage</code> inlined <code>scaledAttack</code>'s division and remainder, and Z3 gave up after 30 seconds. Calling <code>scaledAttack</code> instead, so that <code>physicalDamage</code> sees only its contract, verified in about 2 seconds. <dfn id="term-modularity">Modularity</dfn>, using a component only through its interface, is usually justified as a help to people. Here the contract is an <dfn id="term-abstraction-boundary">abstraction boundary</dfn> for the solver too: it hides the arithmetic Z3 cannot handle. Formal methods calls this <dfn id="term-modular-verification">modular verification</dfn>.</p>
 
 <figure class="widget" id="w3" aria-labelledby="w3-title">
-  <p class="wtitle" id="w3-title">Widget 3: a contract as a wall in the verification condition</p>
+  <p class="wtitle" id="w3-title">Figure 3. A contract as a wall in the verification condition</p>
   <div class="controls">
     <div class="seg" role="group" aria-label="How physicalDamage uses scaledAttack">
       <button type="button" data-v="inline" aria-pressed="false">Inlined arithmetic</button>
@@ -302,26 +337,24 @@ export function scaledDefense(attack: number, defense: number): number {
   </div>
   <div class="vc" id="w3-vc"></div>
   <pre id="w3-detail" aria-live="polite"><code></code></pre>
-  <noscript><p>This widget needs JavaScript. In words: with the arithmetic inlined, one verification condition contains every nested division and Z3 times out; behind the contract, <code>physicalDamage</code> sees only <code>1 &lt;= a &amp;&amp; a &lt;= 255</code> and verifies in about 2 seconds.</p></noscript>
+  <noscript><p>This figure needs JavaScript. In words: with the arithmetic inlined, one verification condition contains every nested division and Z3 times out; behind the contract, <code>physicalDamage</code> sees only <code>1 &lt;= a &amp;&amp; a &lt;= 255</code> and verifies in about 2 seconds.</p></noscript>
   <figcaption>Click a box to see what Z3 receives from it. Excerpts are from <code>src/act3-patched.ts</code>, except the inlined variant, which the repo records only as a comment (lines 81–82) and is sketched here for contrast.</figcaption>
 </figure>
 
-<p>The same file includes two contrasts from <code>core.asm</code>. <code>canEscape</code> ports <code>TryRunningFromBattle</code>, a few hundred lines earlier, which uses the same divide-by-4-keep-the-low-byte idiom on enemy Speed and <em>does</em> guard zero (<code>and a / jr z, .canEscape</code>); delete that guard and <code>npm run check</code> fails on the division. Same team, same idiom, guarded once and missed once. Beside it, <code>moveHits</code> proves Gen 1's famous 1/256 miss in four lines: "100%" accuracy is stored as 255, the roll test is <code>r &lt; accuracy</code>, and <code>ensures r === 255 ==&gt; !\result</code> verifies.</p>
+<p>The same file has two more routines from <code>core.asm</code>. <code>canEscape</code> ports <code>TryRunningFromBattle</code>, which applies the same divide-by-4, keep-the-low-byte step to the enemy's Speed and does check for zero (<code>and a / jr z, .canEscape</code>). Delete that check and <code>npm run check</code> fails on the division. One file, the same trick twice, guarded once. (<code>canEscape</code> is a hand port; the <a href="#wiki">interlude</a> tests it against the real CPU.) <code>moveHits</code> proves the 1/256 miss: accuracy "100%" is stored as 255, a move hits when the random byte <code>r &lt; accuracy</code>, and so <code>ensures r === 255 ==&gt; !\result</code> verifies.</p>
 
-<p>What LemmaScript taught here: safety and refinement are distinct claims, both cheap to state, and modular contracts keep the solver inside its tractable regime.</p>
 
-<h2 id="act4">Act 4: closing the gap to the cartridge</h2>
+<h2 id="act4">Act 4: theorems about the cartridge</h2>
 
-<p class="disc">Reverse engineering: lifting, differential testing, reachability</p>
 
-<p>Acts 1–3 share one glaring weak link: they prove facts about a <strong>hand port</strong>. Misread one instruction and every theorem describes a different game, as Act 2's crit mistake already showed. Act 4 aims the same theorems at <strong>lifted code</strong> generated mechanically from the cartridge's own bytes.</p>
+<p>Acts 1–3 prove facts about a <strong>hand port</strong>. Misread one instruction and every theorem describes a different game, as the crit mistake showed. Act 4 states the same theorems about <strong>lifted code</strong>, generated mechanically from the cartridge's bytes. <dfn id="term-lifting">Lifting</dfn> is the reverse-engineering term for translating machine code into a higher-level language.</p>
 
-<p><code>tools/lift.mjs</code> starts with hygiene. You supply your own US Pokémon Red dump; every ROM-reading tool checks its SHA-1 (<code>ea9bcae6…48b9a</code>, pret's <code>pokered.gbc</code>), refuses anything else, and writes derived files into gitignored <code>rom/</code>. The lifter decodes <code>GetDamageVarsForPlayerAttack</code> and <code>GetDamageVarsForEnemyAttack</code> (bank <code>$0F</code>, <code>$5DCF–$5F1B</code>), 181 SM83 instructions in all, using a table of 45 opcode encodings (28 plain, 9 CB-prefixed, 5 relative jumps, 2 returns, and <code>call</code>). Each entry is roughly one line of semantics over an explicit <code>State</code>: registers <code>a b c d e h l</code>, flags Z and C, a stack, and 64 KiB of memory. Each basic block becomes an SSA-style TypeScript function so LemmaScript emits a transparent Dafny function that the theorems can unfold.</p>
+<p>You supply your own dump of the US Pokémon Red cartridge. Every tool that reads it checks its SHA-1 against pret's <code>pokered.gbc</code> (<code>ea9bcae6…48b9a</code>), refuses anything else, and writes what it derives into <code>rom/</code>, which git ignores. <code>tools/lift.mjs</code> decodes <code>GetDamageVarsForPlayerAttack</code> and <code>GetDamageVarsForEnemyAttack</code> (bank <code>$0F</code>, <code>$5DCF–$5F1B</code>), 181 instructions for the Game Boy's SM83 CPU, using a table of 45 opcode encodings. Each entry is about one line saying what the instruction does to an explicit <code>State</code>: registers <code>a b c d e h l</code>, the Z and C flags, a stack, and 64 KiB of memory. Each <dfn id="term-basic-block">basic block</dfn> (a run of instructions with one entry and one exit) becomes a TypeScript function. Inside it, each instruction binds a new constant, in <dfn id="term-ssa">SSA</dfn> form (static single assignment), because LemmaScript turns a function without reassignment into a Dafny function the theorems can unfold, rather than an opaque method.</p>
 
-<p>The lifter is poka-yoke by construction: it fails loudly rather than guessing. An unknown opcode, a backward jump (loops would need invariants this lifter does not synthesize), a jump out of range, or a read of any register clobbered by a summarized call all abort the lift. Only Z and C are modeled; no opcode in the table reads H or N.</p>
+<p>The lifter stops rather than guess. An unknown opcode, a backward jump (a loop would need an invariant, which this lifter cannot write), a jump out of the routine, or a read of a register that a summarized call overwrote each abort the lift. Only the Z and C flags are modeled, and no opcode in the table reads the other two.</p>
 
 <figure class="widget" id="w4" aria-labelledby="w4-title">
-  <p class="wtitle" id="w4-title">Widget 4: from SM83 instruction to lifted TypeScript</p>
+  <p class="wtitle" id="w4-title">Figure 4. From SM83 instruction to lifted TypeScript</p>
   <div class="insp">
     <ol id="w4-list" aria-label="Instructions of .scaleStats. Use arrow keys to step."></ol>
     <div class="detail" id="w4-detail" aria-live="polite"></div>
@@ -330,20 +363,20 @@ export function scaledDefense(attack: number, defense: number): number {
     <summary>The whole excerpt as the lifter would emit it</summary>
 <pre><code id="w4-all"></code></pre>
   </details>
-  <noscript><p>This widget needs JavaScript to step through instructions. The sequence is <code>ld a,[hli] / ld l,[hl] / ld h,a / or b / jr z,.next / srl b / rr c / srl b / rr c / srl h / rr l / srl h / rr l / ld a,l / or h / jr nz,.next / inc l</code>.</p></noscript>
+  <noscript><p>This figure needs JavaScript to step through instructions. The sequence is <code>ld a,[hli] / ld l,[hl] / ld h,a / or b / jr z,.next / srl b / rr c / srl b / rr c / srl h / rr l / srl h / rr l / ld a,l / or h / jr nz,.next / inc l</code>.</p></noscript>
   <figcaption>Mnemonics from pret's <code>engine/battle/core.asm</code> (<code>.scaleStats</code>); encodings from the public SM83 opcode table; TypeScript rendered by hand from the emit rules in <code>tools/lift.mjs</code>. No bytes here were read from the ROM. The real lifter numbers constants across the whole routine and names blocks by address; this excerpt starts at <code>t1</code> and writes <code>_next</code>, <code>_scale</code> and <code>_inc</code> for block names.</figcaption>
 </figure>
 
-<p>Three <strong>trusted summaries</strong> stand in for code the lifter does not expand, all declared in <code>src/act4-rom.template.ts</code> or <code>tools/lift.mjs</code>. <code>or8</code> is <code>//@ extern</code> because LemmaScript's model lacks bitwise <code>|</code>; its contract guarantees a byte result that is 0 exactly when both inputs are 0. <code>enemyMonStat</code> summarizes <code>GetEnemyMonStat</code> as <code>5 &lt;= \result &lt;= 999</code> from the Gen 1 stat formula's <code>+ 5</code> and 999 cap. <code>AddNTimes</code>, a short multiply-by-repeated-addition loop, becomes one closed-form update to <code>hl</code>.</p>
+<p>Three <strong>trusted summaries</strong> stand in for code the lifter does not expand. <code>or8</code> is an <code>//@ extern</code> because LemmaScript's model has no bitwise <code>|</code>; its contract says the result is a byte, and 0 exactly when both inputs are 0. <code>enemyMonStat</code> summarizes <code>GetEnemyMonStat</code> as a value in <code>5..999</code>, from the stat formula's <code>+ 5</code> and its cap. <code>AddNTimes</code>, a loop that multiplies by repeated addition, becomes one closed-form update to <code>hl</code>.</p>
 
-<p>The theorems restate Act 2's characterization over RAM. <code>act2Freezes</code> copies <code>freezes</code> verbatim as a pure function; each theorem runs a lifted routine on an arbitrary well-formed <code>State</code> and proves <code>c === 0</code> holds exactly when <code>act2Freezes</code> holds of pokered's WRAM words and status bits (for a player physical move: <code>wEnemyMonDefense</code> at <code>$CFF8</code>, <code>wBattleMonAttack</code> at <code>$D025</code>, Reflect at bit 2 of <code>$D069</code>, and the crit flag at <code>$D05E</code>). Note the role reversal: the hand-ported law is now the <em>specification</em>, and the lifted machine code is the implementation.</p>
+<p>The theorems restate Act 2's law over memory. <code>act2Freezes</code> is <code>freezes</code>, copied as a pure function. Each theorem runs a lifted routine on an arbitrary well-formed <code>State</code> and proves that <code>c === 0</code> exactly when <code>act2Freezes</code> holds of the RAM that pokered's <dfn id="term-symbol">symbols</dfn> (a disassembly's names for addresses) identify. For a player's physical move those are <code>wEnemyMonDefense</code> at <code>$CFF8</code>, <code>wBattleMonAttack</code> at <code>$D025</code>, Reflect at bit 2 of <code>$D069</code>, and the crit flag at <code>$D05E</code>. The hand-ported law has changed roles: it is now the specification, and the machine code is the implementation.</p>
 
-<p>All four routine-and-category pairs verify: <code>playerPhysicalFreezes</code> (about 110 s, or 1 min 50 s, on its own), <code>playerSpecialFreezes</code> (Special and Light Screen, answering README Exercise 1 on the ROM itself), <code>enemySpecialFreezes</code>, and enemy physical. That last pair timed out at 900 s as one goal with crit and non-crit combined. Split by cases, <code>enemyPhysicalFreezesNoCrit</code> verified in 8.6 s and <code>enemyPhysicalCritNeverFreezes</code> in 253 s. Case-splitting is the standard first response to a timeout, and the split suggests a likely explanation: the crit path is where the multiply-indexed party read (<code>$D191 + 44 × slot</code>, via <code>AddNTimes</code>) lives, which plausibly accounts for the extra solver work. As <code>AGENTS.md</code> notes, a timeout is not a refutation; split before you weaken.</p>
+<p>All four routine and move-category pairs verify. <code>playerPhysicalFreezes</code> takes about 110 seconds alone. <code>playerSpecialFreezes</code> covers Special and Light Screen, which answers README Exercise 1 on the ROM itself. <code>enemySpecialFreezes</code> follows. Enemy physical moves timed out at 900 seconds as a single goal, and verified once split into two cases: <code>enemyPhysicalFreezesNoCrit</code> in 8.6 seconds and <code>enemyPhysicalCritNeverFreezes</code> in 253. The likely reason the crit case is slow is that it reads the player's party at an address computed by multiplication (<code>$D191 + 44 × slot</code>, through <code>AddNTimes</code>). Splitting by cases is the usual first response to a timeout, and the repo's rule is to split before weakening a specification.</p>
 
-<p>A proof over lifted code still trusts the lifter, so the repo audits its <strong>trusted computing base</strong> empirically. <code>npm run witness</code> runs <code>tools/witness.py</code> on the real ROM in PyBoy. First, <strong>differential testing</strong>: 400 random battle states, biased toward edge values like 255, 256, and 511–514, run through <code>GetDamageVarsForPlayerAttack</code> on both the emulated SM83 CPU and the lifted TypeScript; registers <code>b</code>, <code>c</code>, <code>d</code>, and <code>e</code> match with 0 mismatches. Second, a <strong>live freeze witness</strong> calls <code>CalculateDamage</code> on each resulting divisor: Defense 511 and 514 behind Reflect return, while 512 and 513 remain trapped in <code>_Divide</code> after 600 frames (ten seconds of emulated time).</p>
+<p>A proof about lifted code still depends on the lifter. Everything a result depends on without checking it is the <dfn id="term-tcb">trusted computing base</dfn>, and this repo tests the lifter's part of it empirically. <code>npm run witness</code> runs <code>tools/witness.py</code>, which loads the real ROM into PyBoy, an <dfn id="term-emulator">emulator</dfn> of the Game Boy. First it does <dfn id="term-differential">differential testing</dfn>, running two implementations on the same inputs and comparing outputs: 400 random battle states, weighted toward edge values such as 255, 256 and 511–514, go through <code>GetDamageVarsForPlayerAttack</code> on the emulated CPU and through the lifted TypeScript, and registers <code>b</code>, <code>c</code>, <code>d</code> and <code>e</code> agree every time. Then it calls <code>CalculateDamage</code> with each divisor. Behind Reflect, Defense 511 and 514 return. Defense 512 and 513 are still inside <code>_Divide</code> 600 frames (ten emulated seconds) later.</p>
 
 <figure class="widget" id="w5" aria-labelledby="w5-title">
-  <p class="wtitle" id="w5-title">Widget 5: what remains in the trusted computing base</p>
+  <p class="wtitle" id="w5-title">Figure 5. What remains in the trusted computing base</p>
   <div class="controls">
     <div class="seg" role="group" aria-label="Which trust base">
       <button type="button" data-s="hand" aria-pressed="true">Acts 1–3 (hand port)</button>
@@ -405,26 +438,95 @@ export function scaledDefense(attack: number, defense: number): number {
   <figcaption>Open any layer for what you trust, how this repo checks it, and what a bug there would break. Verification does not remove trust; it moves it into smaller pieces that can each be checked another way.</figcaption>
 </figure>
 
-<p>One boundary remains: <strong>model validity</strong> is not <strong>in-game reachability</strong>. The theorems quantify over every stat in <code>1..999</code>; they do not show a real Pokémon can reach 512 or 513. <code>node tools/reach.mjs</code> answers that from the ROM's own <code>BaseStats</code> and <code>StatModifierRatios</code> tables (for instance, a level 75 Cloyster at +1 Defense with near-maximal DVs and stat experience lands on 513). That check is an <strong>under-approximation</strong>: it omits badge boosts and Gen 1 stat-recalculation glitches, so every witness it prints is real, though other routes may exist. (This addresses README Exercise 3.)</p>
+<p>The theorems cover every stat in <code>1..999</code>. They do not show that a real Pokémon can reach 512 or 513, which is a question of <strong>reachability</strong>. <code>node tools/reach.mjs</code> answers that from the ROM's own <code>BaseStats</code> and <code>StatModifierRatios</code> tables (for instance, a level 75 Cloyster at +1 Defense with near-maximal DVs and stat experience lands on 513). The search is an <strong>under-approximation</strong>: it leaves out badge boosts and the glitches Bulbapedia lists as <a href="https://bulbapedia.bulbagarden.net/w/index.php?title=List_of_battle_glitches_in_Generation_I&amp;oldid=4658166#Stat_modification_errors">stat modification errors</a>, which push stats to 999 or down to 1. Every case it prints is real, and more are reachable than it finds. (This is a partial answer to README Exercise 3.)</p>
 
-<p>What LemmaScript taught here: the verifier does not care whether TypeScript came from a person or a lifter. Treating LemmaScript as a translation target shrinks "did we port this right?" into a small, differentially tested opcode table.</p>
+<p>Dafny does not care whether the TypeScript came from a person or from a lifter. Using LemmaScript as the lifter's target reduced "did we port this right?" to a 45-entry opcode table, tested against the CPU.</p>
 
-<h2 id="closing">What LemmaScript changes, and how to work with this repo</h2>
+<h2 id="wiki">Interlude: the proof, the emulator, and the wiki</h2>
 
-<p>Assessed plainly, LemmaScript already offers low syntactic friction for TypeScript teams: specs stay in comments, the module still runs, and the generated Dafny is readable when a proof stalls. The proof power is real because Dafny and Z3 do the heavy lifting. The sharp edges are real too. It is a tech preview: nonlinear integer arithmetic times out unless managed with modular contracts (Act 3) or case splits (Act 4), and missing primitives like bitwise <code>|</code> require <code>//@ extern</code> summaries that expand the trusted computing base and must be audited openly.</p>
 
-<p>This changes how humans and coding agents work together. Agents draft ports, specs, and candidate invariants rapidly, and miss subtle corner cases just as easily as I misread crits. A verifier turns the specification into an objective referee that neither party controls. When the referee refuses a claim, small scripts diagnose why: <code>enumerate.mjs</code> separates a false theorem from a hard one, and <code>witness.py</code> separates a wrong model from a wrong machine.</p>
+<p>Bulbapedia is a long-running <dfn id="term-fan-wiki">fan wiki</dfn> and, in practice, the archive of players' knowledge about these games. Its account of the freeze is better than the "512+" story, and the proofs mostly agree with it. The links below go to the revisions read on 11 December 2026. The emulator results come from <code>tools/witness.py</code>.</p>
 
-<p>Where to start, Dipika: work through <code>README.md</code>'s "Check yourself" questions and Exercises 1–5. Act 4 has already answered Exercises 1 and 2 on the ROM bytes, and <code>reach.mjs</code> gives a partial answer to Exercise 3. Exercise 4 (justifying a port line against the assembly) is now partly mechanized and still worth doing by hand. Exercise 5, proving that patched damage is not monotone in Defense, is wide open, as is lifting more of the battle engine.</p>
+<div class="tablewrap wide" tabindex="0" role="region" aria-labelledby="wiki-cap">
+<table class="plain wiki">
+  <caption id="wiki-cap">Bulbapedia's Generation I claims checked against the proofs and the emulator witness</caption>
+  <thead><tr><th scope="col">Claim</th><th scope="col">Bulbapedia says</th><th scope="col">Proof or witness says</th><th scope="col">Verdict</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Freeze, screen route</th>
+      <td><a href="https://bulbapedia.bulbagarden.net/w/index.php?title=List_of_battle_glitches_in_Generation_I&amp;oldid=4658166#Division_by_0">Division by 0</a>: Defense or Special of 512 or 513 behind Reflect or Light Screen; 514 and up "rolls over" to something much lower.</td>
+      <td>Same set (Act 2, all four Act 4 theorems). Witness: 511 and 514 return; 512 and 513 hang in <code>_Divide</code>.</td>
+      <td class="v-agree">Agrees</td></tr>
+    <tr><th scope="row">Freeze, low-Defense route</th>
+      <td><a href="https://bulbapedia.bulbagarden.net/w/index.php?title=List_of_battle_glitches_in_Generation_I&amp;oldid=4658166#Division_by_0">Division by 0</a>: attacker's stat above 255 and defender's below 4.</td>
+      <td>Behind a screen only Defense 1 freezes: 2 and 3 double to 4 and 6, divisor 1. Witness, Attack 300: 1–3 froze, 4 returned; with Reflect, 1 froze, 2 and 3 returned.</td>
+      <td class="v-sharp">Sharpens</td></tr>
+    <tr><th scope="row">Critical hits</th>
+      <td>Glitch entry: silent. <a href="https://bulbapedia.bulbagarden.net/w/index.php?title=Critical_hit&amp;oldid=4614399#Generation_I">Critical hit</a>: "original stats with no modifications" (citing <code>core.asm</code>); <a href="https://bulbapedia.bulbagarden.net/w/index.php?title=Reflect_(move)&amp;oldid=4685112#Generation_I">Reflect</a>: ignored by crits.</td>
+      <td>Same model (the corrected hand port's). Proved: a crit never freezes.</td>
+      <td class="v-sharp">Agrees; sharpens the glitch entry</td></tr>
+    <tr><th scope="row">Reflect overflow</th>
+      <td><a href="https://bulbapedia.bulbagarden.net/w/index.php?title=Reflect_(move)&amp;oldid=4685112#Generation_I">Reflect</a>: Defense of 1024 or more "will be reduced mod 1024".</td>
+      <td>Same divisor: <code>floor(d/4) mod 256 = floor((d mod 1024)/4)</code>. But the ROM never computes <code>d mod 1024</code>; it shifts both stats right by 2 and drops the high byte, only when either exceeds 255.</td>
+      <td class="v-sharp">Agrees in effect; sharpens the mechanism</td></tr>
+    <tr><th scope="row">1/256 miss</th>
+      <td><a href="https://bulbapedia.bulbagarden.net/w/index.php?title=List_of_battle_glitches_in_Generation_I&amp;oldid=4658166#1/256_miss_glitch">1/256 miss glitch</a>: a "strictly less than" comparison.</td>
+      <td><code>moveHits</code> (Act 3): <code>r &lt; accuracy</code>, and <code>r === 255 ==&gt; !\result</code> verifies.</td>
+      <td class="v-agree">Agrees</td></tr>
+    <tr><th scope="row">Escape when enemy Speed byte is 0</th>
+      <td><a href="https://bulbapedia.bulbagarden.net/w/index.php?title=Escape&amp;oldid=4673597#Generation_I_and_II">Escape</a>: if <code>floor(E/4) mod 256</code> is 0, escape is automatic.</td>
+      <td>The guard Act 3 contrasts with the damage code.</td>
+      <td class="v-agree">Agrees</td></tr>
+    <tr><th scope="row">Escape odds</th>
+      <td><a href="https://bulbapedia.bulbagarden.net/w/index.php?title=Escape&amp;oldid=4673597#Generation_I_and_II">Escape</a>: <code>odds = floor(P×32 / (floor(E/4) mod 256)) + 30×Attempts</code>, "counting the current attempt"; escape if random &lt; odds. Example: P 25, E 100 gives 62 (about 24%).</td>
+      <td>CPU, random forced: attempt 1, 31 and 32 escape, 33 and 61 fail; attempt 2, 62 escapes, 63 fails. So odds = the first term + <code>30×(Attempts − 1)</code>, escape on random ≤ odds: 33/256 (about 12.9%) first try. <code>canEscape</code> matches every row.</td>
+      <td class="v-dis">Disagrees</td></tr>
+  </tbody>
+</table>
+</div>
 
-<h3 id="for-your-agents">For your agents</h3>
+<p>The escape formula fails under either reading of the wiki's text. As written, it adds 30 too many on every attempt. If "Attempts" is read as excluding the current attempt, the sum is right but the strict <code>&lt;</code> wrongly fails a roll equal to the odds. Because <code>canEscape</code> is a hand port, this verdict rests on the emulator and not on a proof.</p>
 
-<p>Point any coding agent at <code>AGENTS.md</code> in <a href="REPO_URL"><code>lemmascript-pokered</code></a> before it edits a file. The hard rules are short: never place a ROM or anything derived from it outside gitignored <code>rom/</code>; edit <code>.ts</code> sources and run <code>npx lsc regen --backend=dafny &lt;file&gt;</code> rather than hand-editing <code>.dfy</code>; extend <code>tools/lift.mjs</code> one opcode at a time and rerun the witness until it reports 0 mismatches; and treat a Dafny timeout as a prompt to enumerate or split cases, not to weaken a spec. Concrete commands: <code>npm run act1</code> (expected 1 error), <code>npm run check</code> (Acts 2 and 3, 0 errors), <code>npm run enumerate</code>, and with a local US Pokémon Red ROM, <code>npm run lift -- ROM &amp;&amp; npm run act4</code>, <code>npm run witness -- ROM</code>, and <code>node tools/reach.mjs ROM</code>.</p>
+<p>The table mixes three kinds of evidence. A proof is deductive and holds of a model. An emulator run is empirical and holds of the emulator and the states we set up. A wiki entry is collective testimony, open to revision, and usually where a glitch was first written down. Where they disagree, the useful response is to bring the evidence to the wiki's talk page, with the witness output attached. This post has not edited Bulbapedia.</p>
+
+<h2 id="closing">What LemmaScript changes</h2>
+
+<p>For a TypeScript project, LemmaScript costs little to adopt. The specifications are comments, the module still builds and runs, and when a proof stalls the generated Dafny is readable. The proving is done by Dafny and Z3, which are mature. The limits are those of a tech preview and of the solver underneath: nonlinear arithmetic times out unless contracts (Act 3) or case splits (Act 4) break it up, and an operation outside the model, such as bitwise <code>|</code>, needs an <code>//@ extern</code> whose contract joins the trusted computing base.</p>
+
+<p>It also changes the division of labor with coding agents. An agent can draft a port, a specification, or a lifter quickly, and can misread a crit as easily as the first hand port did. A verifier checks the specification against the code whoever wrote either one. When it refuses, the small scripts in this repo say why: <code>enumerate.mjs</code> distinguishes a false theorem from a hard one, and <code>witness.py</code> distinguishes a wrong model from a wrong machine.</p>
+
+<p>To go further, start with <code>README.md</code>'s questions and its five exercises. Act 4 has answered Exercises 1 and 2 on the ROM itself, and <code>reach.mjs</code> partly answers Exercise 3. Exercise 4, justifying a line of the port against the assembly, is now partly mechanized and still worth doing by hand. Exercise 5, proving that patched damage is not monotone in Defense, is open, and so is lifting more of the battle engine.</p>
+
+<h3 id="for-agents">For coding agents</h3>
+
+<p>Give an agent <code>AGENTS.md</code> from <a href="REPO_URL"><code>lemmascript-pokered</code></a> before it edits anything. Its rules: a ROM, and anything derived from one, stays in the ignored <code>rom/</code> directory. Edit the <code>.ts</code> source and run <code>npx lsc regen --backend=dafny &lt;file&gt;</code> instead of editing <code>.dfy</code> by hand. Extend <code>tools/lift.mjs</code> one opcode at a time and rerun the witness until it reports 0 mismatches. Answer a Dafny timeout by enumerating or splitting cases before weakening a specification.</p>
+<pre><code>npm run act1                    # expected: 1 error
+npm run check                   # Acts 2 and 3: 0 errors
+npm run enumerate
+# with your own US Pokémon Red ROM:
+npm run lift -- ROM &amp;&amp; npm run act4
+npm run witness -- ROM
+node tools/reach.mjs ROM</code></pre>
+
+<aside class="constellation vernacular" aria-labelledby="vernacular">
+  <h2 id="vernacular">Vernacular index</h2>
+  <dl>
+    <dt>Formal methods and program verification</dt>
+    <dd><a href="#term-contract">contract</a>, <a href="#term-precondition">precondition</a>, <a href="#term-postcondition">postcondition</a>, <a href="#term-vc">verification condition</a>, <a href="#term-smt">SMT solver</a>, <a href="#term-soundness">soundness</a>, <a href="#term-completeness">completeness</a>, <a href="#term-refinement">refinement</a>, <a href="#term-assume-guarantee">assume–guarantee</a>, <a href="#term-modular-verification">modular verification</a>, <a href="#term-tcb">trusted computing base</a>, <a href="#term-translation-validation">translation validation</a>, <a href="#term-auto-active">auto-active verification</a></dd>
+    <dt>Software engineering</dt>
+    <dd><a href="#term-modularity">modularity</a>, <a href="#term-abstraction-boundary">abstraction boundary</a>, <a href="#term-regression">regression</a></dd>
+    <dt>Reverse engineering and binary analysis</dt>
+    <dd><a href="#term-disassembly">disassembly</a>, <a href="#term-symbol">symbol</a>, <a href="#term-lifting">lifting</a>, <a href="#term-basic-block">basic block</a>, <a href="#term-ssa">SSA</a>, <a href="#term-emulator">emulator</a>, <a href="#term-differential">differential testing</a></dd>
+    <dt>Game studies and technical game analysis</dt>
+    <dd><a href="#term-mechanics">mechanics</a>, <a href="#term-emergent">emergent behavior</a>, <a href="#term-glitch">glitch</a>, <a href="#term-community-knowledge">community knowledge</a>, <a href="#term-speedrunning">speedrunning</a>, <a href="#term-fan-wiki">fan wiki as archive</a></dd>
+    <dt>Software studies</dt>
+    <dd><a href="#term-software-studies">software studies</a>, <a href="#term-ccs">critical code studies</a>, <a href="#term-platform-studies">platform studies</a>, <a href="#term-media-archaeology">media archaeology</a></dd>
+  </dl>
+</aside>
 
 </main>
 
 <footer class="site">
-  <p>Code and exercises: <a href="REPO_URL"><code>lemmascript-pokered</code></a> (<code>README.md</code>, <code>AGENTS.md</code>). Tools: <a href="https://github.com/midspiral/LemmaScript">LemmaScript</a> (Midspiral), Dafny, Z3, PyBoy. Disassembly: <a href="https://github.com/pret/pokered">pret/pokered</a>. No ROM data is included in this page or the repository.</p>
+  <p>Code and exercises: <a href="REPO_URL"><code>lemmascript-pokered</code></a> (<code>README.md</code>, <code>AGENTS.md</code>). Tools: <a href="https://github.com/midspiral/LemmaScript">LemmaScript</a> (Midspiral), Dafny, Z3, PyBoy. Disassembly: <a href="https://github.com/pret/pokered">pret/pokered</a>. Community knowledge: <a href="https://bulbapedia.bulbagarden.net/w/index.php?title=List_of_battle_glitches_in_Generation_I&amp;oldid=4658166">Bulbapedia's Generation I battle glitches</a>. No ROM data is included in this page or the repository.</p>
 </footer>
 
 <script>
@@ -451,7 +553,7 @@ const hex = (n, w) => "0x" + n.toString(16).toUpperCase().padStart(w, "0");
 const bin8 = (n) => n.toString(2).padStart(8, "0");
 const el = (tag, attrs = {}, html = "") => { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.innerHTML = html; return e; };
 
-// ---- Widget 1 ---------------------------------------------------------------
+// ---- Figure 1 ---------------------------------------------------------------
 (function () {
   const $ = (id) => document.getElementById(id);
   const def = $("w1-def"), defR = $("w1-def-r"), atk = $("w1-atk"), atkR = $("w1-atk-r");
@@ -497,7 +599,7 @@ const el = (tag, attrs = {}, html = "") => { const e = document.createElement(ta
   draw();
 })();
 
-// ---- Widget 2 ---------------------------------------------------------------
+// ---- Figure 2 ---------------------------------------------------------------
 (function () {
   const svg = document.getElementById("w2-svg"), NS = "http://www.w3.org/2000/svg";
   const L = 56, T = 14, W = 572, H = 220, lowH = Math.round(H * 255 / 999);
@@ -546,7 +648,7 @@ const el = (tag, attrs = {}, html = "") => { const e = document.createElement(ta
     const leg = document.getElementById("w2-legend");
     const sw = (v, t) => `<span><span class="sw" style="background:var(${v})"></span>${t}</span>`;
     leg.innerHTML = mode === "diff"
-      ? sw("--miss", `freezes, folklore misses (${miss} pairs)`) + sw("--freeze", "both agree: freezes") + sw("--neutral-cell", "safe")
+      ? sw("--miss", `freezes, the popular story misses (${miss} pairs)`) + sw("--freeze", "both agree: freezes") + sw("--neutral-cell", "safe")
       : sw("--freeze", `freezes (${mode === "law" ? n : nf} of 998,001 Attack × Defense pairs)`) + sw("--neutral-cell", "safe");
     readout();
   }
@@ -556,7 +658,7 @@ const el = (tag, attrs = {}, html = "") => { const e = document.createElement(ta
     const a = clamp(+ai.value, 1, 999), dd = clamp(+di.value, 1, 999);
     const s = document.getElementById("w2-screen").checked, c = document.getElementById("w2-crit").checked;
     document.getElementById("w2-readout").innerHTML =
-      `Attack ${a}, Defense ${dd}${s ? ", Screen" : ""}${c ? ", crit" : ""}: folklore says <strong>${folklore(a, dd, s, c) ? "freezes" : "safe"}</strong>; the proved law says <strong>${law(a, dd, s, c) ? "freezes" : "safe"}</strong>.`;
+      `Attack ${a}, Defense ${dd}${s ? ", Screen" : ""}${c ? ", crit" : ""}: the popular story says <strong>${folklore(a, dd, s, c) ? "freezes" : "safe"}</strong>; the proved law says <strong>${law(a, dd, s, c) ? "freezes" : "safe"}</strong>.`;
   }
   function pick(ev) {
     const r = svg.getBoundingClientRect(), sx = 640 / r.width;
@@ -581,7 +683,7 @@ const el = (tag, attrs = {}, html = "") => { const e = document.createElement(ta
   draw();
 })();
 
-// ---- Widget 3 ---------------------------------------------------------------
+// ---- Figure 3 ---------------------------------------------------------------
 (function () {
   const ex = {
     scaledAttack: `//@ requires 0 <= attack && attack <= 65535 && 0 <= defense && defense <= 65535
@@ -644,7 +746,7 @@ const a = (atk > 255 || def > 255) ? (q === 0 ? 1 : q)
   draw("contract");
 })();
 
-// ---- Widget 4 ---------------------------------------------------------------
+// ---- Figure 4 ---------------------------------------------------------------
 (function () {
   // [mnemonic, encoding (public SM83 table), lifted TS, reads, writes, Pan Docs semantics, note]
   const P = "GetDamageVarsForPlayerAttack";
@@ -698,7 +800,7 @@ const a = (atk > 255 || def > 255) ? (q === 0 ? 1 : q)
   sel(0, false);
 })();
 
-// ---- Widget 5 ---------------------------------------------------------------
+// ---- Figure 5 ---------------------------------------------------------------
 (function () {
   const sets = document.querySelectorAll("#w5 .stackset");
   function show(s) {
@@ -708,6 +810,63 @@ const a = (atk > 255 || def > 255) ? (q === 0 ? 1 : q)
   document.querySelectorAll("#w5 button[data-s]").forEach((b) => b.addEventListener("click", () => show(b.dataset.s)));
   show("hand");
 })();
+// ---- Syntax highlighting ----------------------------------------------------
+// A small tokenizer for the TypeScript, LemmaScript and shell excerpts on this
+// page. `//@` lines are marked as specifications: the annotation keyword and the
+// spec-only vocabulary (\result, ==>, <==>, forall, exists) get their own classes.
+const highlight = (function () {
+  const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const span = (cls, t) => `<span class="${cls}">${esc(t)}</span>`;
+  const KW = new Set("export function const let var return if else interface type number boolean string true false null undefined new throw import from for while of".split(" "));
+  const ANN = new Set("requires ensures contract invariant decreases pure extern verify backend type ghost assert assume havoc autohavoc impure skip".split(" "));
+  const TOKEN = /(\\result|<==>|==>|\bforall\b|\bexists\b)|(\/\/.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)|(\b0x[0-9a-fA-F]+\b|\b\d+\b)|([A-Za-z_$][\w$]*)|([\s\S])/gm;
+  function code(text, inSpec) {
+    let out = "";
+    text.replace(TOKEN, (m, spec, com, str, num, id, other) => {
+      if (spec) out += inSpec ? span("tok-spec", spec) : esc(spec);
+      else if (com) out += span("tok-com", com);
+      else if (str) out += span("tok-str", str);
+      else if (num) out += span("tok-num", num);
+      else if (id) out += KW.has(id) ? span("tok-kw", id) : esc(id);
+      else out += esc(other);
+      return m;
+    });
+    return out;
+  }
+  function line(l, shell) {
+    if (shell) {
+      const i = l.indexOf("#");
+      return i < 0 ? esc(l) : esc(l.slice(0, i)) + span("tok-com", l.slice(i));
+    }
+    const at = l.indexOf("//@");
+    if (at < 0) return code(l, false);
+    const head = l.slice(0, at), rest = l.slice(at + 3);
+    const m = rest.match(/^(\s*)(\S+)(.*)$/);
+    let ann = span("tok-ann-mark", "//@");
+    if (m && ANN.has(m[2])) {
+      ann += esc(m[1]) + span("tok-ann-kw", m[2]);
+      ann += m[2] === "contract" ? span("tok-prose", m[3]) : code(m[3], true);
+    } else ann += code(rest, true);
+    return code(head, false) + `<span class="tok-ann">${ann}</span>`;
+  }
+  return function (el) {
+    const src = el.textContent;
+    if (el.dataset.hl === src) return;
+    const shell = /^(npm|npx|node|dotnet|uv) /m.test(src) && !/\bfunction\b|\/\/@/.test(src);
+    el.innerHTML = src.split("\n").map((l) => line(l, shell)).join("\n");
+    el.dataset.hl = el.textContent;
+  };
+})();
+document.querySelectorAll("pre > code").forEach(highlight);
+// Figures 3 and 4 rewrite their code panes; re-highlight when they do.
+const hlObserver = new MutationObserver(() => {
+  document.querySelectorAll("#w3-detail code, #w4-detail pre > code, #w4-all").forEach(highlight);
+});
+["w3-detail", "w4-detail", "w4-all"].forEach((id) => {
+  const el = document.getElementById(id);
+  if (el) { hlObserver.observe(el, { childList: true, subtree: true, characterData: true }); }
+});
+document.querySelectorAll("#w3-detail code, #w4-detail pre > code, #w4-all").forEach(highlight);
 </script>
 </body>
 </html>

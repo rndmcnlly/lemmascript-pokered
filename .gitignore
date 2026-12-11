@@ -2,3 +2,4 @@ node_modules/
 *.dfy.gen.base
 scratch/
 rom/
+.openchamber/
