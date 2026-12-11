@@ -1,0 +1,18 @@
+{
+  "name": "lemmascript-pokered",
+  "version": "1.0.0",
+  "description": "Formal methods on Gen 1 Pokemon: verifying the Reflect division-by-zero freeze with LemmaScript + Dafny",
+  "scripts": {
+    "act1": "PATH=\"$PWD/bin:$PATH\" lsc gen --backend=dafny src/act1-faithful.ts && PATH=\"$PWD/bin:$PATH\" lsc check --backend=dafny src/act1-faithful.ts",
+    "enumerate": "node tools/enumerate.mjs",
+    "check": "PATH=\"$PWD/bin:$PATH\" lsc check --backend=dafny",
+    "gen": "PATH=\"$PWD/bin:$PATH\" sh -c \"lsc gen --backend=dafny src/act2-characterize.ts && lsc gen --backend=dafny src/act3-patched.ts\""
+  },
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "lemmascript": "^0.6.20",
+    "typescript": "^7.0.2"
+  },
+  "private": true
+}

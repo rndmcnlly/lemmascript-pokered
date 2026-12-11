@@ -1,0 +1,127 @@
+# Formal methods on Gen 1 Pokémon: the Reflect freeze
+
+Pokémon Red/Blue can hang mid-battle on a division by zero. This repo ports the
+responsible routine from the [pret/pokered](https://github.com/pret/pokered)
+disassembly to TypeScript, writes its intended behavior as
+[LemmaScript](https://github.com/midspiral/LemmaScript) `//@` specs, and has
+Dafny (through the Z3 SMT solver) prove or refute them for *every* input, not just the ones a
+playtester happened to try.
+
+The source is `engine/battle/core.asm`, `GetDamageVarsForPlayerAttack`, label
+`.scaleStats` (about line 4107 at the time of writing). The Game Boy's `Divide`
+routine takes a one-byte divisor, so when either stat needs a second byte the
+game divides both by 4 and keeps the low byte. Reflect doubles Defense first,
+with no cap. The disassemblers left this note:
+
+```asm
+; defensive stat can actually end up as 0, leading to a division by 0 freeze during damage calculation
+```
+
+## Setup
+
+Node ≥ 18 and the .NET 8 SDK. Everything else is project-local.
+
+```sh
+npm install
+dotnet tool restore        # Dafny 4.11, pinned in .config/dotnet-tools.json
+npm run check              # Acts 2 and 3: should end "0 errors"
+```
+
+`bin/dafny` is a shim so `lsc`, which calls `dafny` on `PATH`, finds the local
+tool. The npm scripts put `bin/` on `PATH` for you.
+
+## The three acts
+
+| Act | File | Command | Expected |
+|-----|------|---------|----------|
+| 1. Faithful port | `src/act1-faithful.ts` | `npm run act1` | **1 error**: `baseDamage`'s `requires 1 <= def` |
+| 2. Characterize the bug | `src/act2-characterize.ts` | `npm run check` | proved: exact freeze condition |
+| 2½. Model check | `tools/enumerate.mjs` | `npm run enumerate` | table of every freezing input |
+| 3. Patch, proved | `src/act3-patched.ts` | `npm run check` | proved: safety and refinement |
+
+**Act 1: the verifier as bug finder.** We port the routine, specify only what
+each piece *needs* (`baseDamage` needs a nonzero divisor) and *promises*
+(`scaledDefense` returns 0..255). That's enough. Dafny cannot show that the
+promise satisfies the need, and points at the call. Note that nobody had to write
+"don't divide by zero" as a top-level property: the obligation falls out of
+composing local contracts (assume–guarantee reasoning).
+
+**Act 2: the verifier as theorem checker.** The folklore says "Reflect plus 512+
+Defense freezes." We wrote that as an `ensures` and Dafny refused it. A failed
+proof means *either* the claim is false *or* the solver gave up (SMT over
+nonlinear integer arithmetic is incomplete), so we ran the exhaustive
+enumerator, a tiny explicit-state model checker. It found a second route nobody
+talks about: in-battle Defense of 1–3 (reachable with Screech, since the ROM clamps
+stage-modified stats to ≥ 1) against an Attack above 255. The corrected `ensures`
+in `act2-characterize.ts` is now proved for all ~4 million inputs. Critical hits
+never freeze, because they re-read unmodified stats, which are ≥ 5.
+
+**Act 3: the verifier as patch reviewer.** The ROM already bumps a zero
+*attack* stat to 1 (`inc l`), but has no matching guard for defense. We add it and prove two things:
+
+- *safety*: `patchedDivisor` is always in 1..255, so `physicalDamage` verifies;
+- *refinement*: wherever the original did not freeze, the patch returns the
+  same divisor. A speedrunner's damage rolls are untouched.
+
+The file also holds two contrasts. `canEscape` (from `TryRunningFromBattle`)
+uses the same divide-by-4-keep-a-byte trick on Speed and *does* guard against
+zero, so the same team got it right in one place and not the other. And `moveHits` proves
+the famous 1/256 miss: "100%" accuracy is stored as 255, and the check is
+`random < 255`.
+
+## Vocabulary we are practicing
+
+- **Precondition / postcondition** (`requires` / `ensures`), and **contract**
+  for the pair; `//@ contract` is the prose twin, checkable with `lsc claimcheck`.
+- **Verification condition**: a logical formula Dafny generates per obligation
+  and hands to Z3. "25 verified" counts these.
+- **Modular verification**: callers see only a callee's contract. In Act 3 an
+  inlined version of `scaledAttack` timed out; calling it behind its contract
+  verified in ~2 s. Good specs act as abstraction boundaries for the solver too.
+- **Soundness vs completeness**: a green check is a real proof (relative to the
+  model); a red one is not necessarily a real bug. Enumeration is complete
+  here only because the input space is small and finite.
+- **Refinement**: the patched program's behaviors are a subset of the
+  original's wherever the original was defined.
+- **Trusted base**: we trust that the TS port matches the assembly, that
+  `lsc` translates faithfully, and Dafny/Z3. The port is the weakest link: see
+  Exercise 4.
+
+## Check yourself
+
+1. Dafny says a postcondition "could not be proved." What do you know?
+   (a) the claim is false; (b) the claim is true but unprovable; (c) either;
+   (d) the code has a runtime bug.
+2. Why do critical hits never freeze, even behind Reflect?
+   (a) crits skip `.scaleStats`; (b) crits re-read unmodified stats, discarding
+   Reflect, and those are ≥ 5; (c) the level doubling compensates;
+   (d) Dafny cannot see the crit branch.
+3. Why is the enumerator *not* a replacement for the proof in general?
+
+<details><summary>Answers</summary>
+
+1. (c). Only a counterexample (or enumeration) separates (a) from (b).
+2. (b). Look at `.physicalAttackCritCheck`: it overwrites `bc` after Reflect doubled it.
+3. It works only because inputs here are a few million bounded integers.
+   Add HP, status, RNG state, and a sequence of turns, and the state space explodes.
+   Proof covers it symbolically.
+</details>
+
+## Exercises
+
+1. **Light Screen.** `.specialAttack` has the same shape with Special and
+   Light Screen. Write `freezesSpecial` and predict its theorem *before*
+   running Dafny.
+2. **Enemy side.** `GetDamageVarsForEnemyAttack` mirrors the player version.
+   Is the characterization identical? What differs in which stats a crit reads?
+3. **Reachability.** Our `requires` admit Defense 512–513 and 1–3. Show they are
+   reachable in real play: which species, level, and stage changes get there?
+   (Formal methods only tell you what the *model* admits; reachability
+   is a separate claim.)
+4. **Trust the port?** Pick one line of `scaledDefense` and justify it against
+   the assembly instruction by instruction (`srl b / rr c` twice, then only `c`
+   survives). What would a bad port look like that still verifies?
+5. **Damage is not monotone in Defense.** Find, by enumeration, two Defense
+   values d1 < d2 where the *patched* game deals more damage against d2. Then
+   state it in LemmaScript as an `//@ assert` on concrete values. Why can
+   scaling cause this?

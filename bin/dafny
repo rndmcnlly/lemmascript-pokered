@@ -1,0 +1,4 @@
+#!/bin/sh
+# Project-local shim: lsc shells out to `dafny` on PATH, but we keep Dafny as a
+# dotnet local tool (see .config/dotnet-tools.json), so no global install.
+exec dotnet tool run dafny "$@"
