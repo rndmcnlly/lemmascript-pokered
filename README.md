@@ -89,6 +89,10 @@ about 30 opcodes, and emits one TypeScript function per basic block over a
 `State` of 8-bit registers, Z/C flags and 64 KiB of memory, each line
 annotated with its address and bytes. The template's theorems restate Act 2's
 `freezes` over RAM addresses. **When they verify, Acts 1–3 were about the real game.**
+They do: all four routines × move categories. The enemy-physical theorem timed out
+at 900 s as one goal; split into non-crit (8.6 s) and crit (253 s, the path that
+indexes the party by a multiply) it verified. Splitting a proof by cases is the
+standard first move when a solver times out.
 
 What you still trust, and how each part is checked:
 
