@@ -50,11 +50,22 @@ composing local contracts (assume–guarantee reasoning).
 Defense freezes." We wrote that as an `ensures` and Dafny refused it. A failed
 proof means *either* the claim is false *or* the solver gave up (SMT over
 nonlinear integer arithmetic is incomplete), so we ran the exhaustive
-enumerator, a tiny explicit-state model checker. It found a second route nobody
-talks about: in-battle Defense of 1–3 (reachable with Screech, since the ROM clamps
+enumerator, a tiny explicit-state model checker. It found a second route:
+in-battle Defense of 1–3 (reachable with Screech, since the ROM clamps
 stage-modified stats to ≥ 1) against an Attack above 255. The corrected `ensures`
-in `act2-characterize.ts` is now proved for all ~4 million inputs. Critical hits
-never freeze, because they re-read unmodified stats, which are ≥ 5.
+in `act2-characterize.ts` is proved for every input its preconditions allow (the
+enumerator covers the 1,996,002 non-crit cases). Critical hits never freeze,
+because they re-read unmodified stats, which are ≥ 5.
+
+The popular "512+" story is the folklore; the community wiki does better.
+Bulbapedia's [Division by 0](https://bulbapedia.bulbagarden.net/w/index.php?title=List_of_battle_glitches_in_Generation_I&oldid=4658166#Division_by_0)
+entry already lists both routes. The proof sharpens it in two places, both
+confirmed on the real CPU by `tools/witness.py`: behind a screen only Defense 1
+freezes (2 and 3 double to 4 and 6, which scale to 1), and a critical hit never
+freezes. The witness also finds that Bulbapedia's
+[Escape](https://bulbapedia.bulbagarden.net/w/index.php?title=Escape&oldid=4673597#Generation_I_and_II)
+worked example overstates first-attempt odds: the ROM adds 30 per *previous*
+attempt and escapes on `random <= odds`, matching `canEscape` in Act 3.
 
 **Act 3: the verifier as patch reviewer.** The ROM already bumps a zero
 *attack* stat to 1 (`inc l`), but has no matching guard for defense. We add it and prove two things:
